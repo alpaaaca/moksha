@@ -1,0 +1,149 @@
+{{define "home.html"}}{{template "head" "moksha · durable execution for data"}}
+<body class="home">
+{{template "header"}}
+<main>
+
+<section class="hero">
+  <div class="hero-in">
+    <p class="eyebrow"><span class="dot"></span>Durable execution for data · {{ver}}</p>
+    <h1>Pipelines as plain Python.<br><span class="grad">Every output a version.</span></h1>
+    <p class="lede">moksha runs your pipelines to completion through crashes, deploys and long waits, keeps every output as an immutable, versioned dataset, and on a rerun or a backfill skips every step whose code and inputs didn't change.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{url "docs/getting-started/"}}">Get started</a>
+      <a class="btn" href="{{repo}}">View on GitHub</a>
+    </div>
+    <div class="install" data-tabs>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="darwin_arm64">macOS · Apple silicon</button>
+        <button role="tab" aria-selected="false" data-tab="darwin_amd64">macOS · Intel</button>
+        <button role="tab" aria-selected="false" data-tab="linux_amd64">Linux · amd64</button>
+        <button role="tab" aria-selected="false" data-tab="linux_arm64">Linux · arm64</button>
+      </div>
+      <pre class="shell"><code><span class="p">$</span> curl -fsSL {{repo}}/releases/download/{{ver}}/moksha_{{verNo}}_<span data-arch>darwin_arm64</span>.tar.gz | tar -xz moksha
+<span class="p">$</span> sudo mv moksha /usr/local/bin/ &amp;&amp; moksha dev</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="showcase">
+  <div class="wrap two">
+    <div class="window">
+      <div class="window-bar"><i></i><i></i><i></i><span>shop/pipelines.py</span></div>
+      {{hl "python" `import moksha as mk
+
+@mk.step(output=mk.Dataset("raw.orders", partition="day"))
+def extract_orders(day: str) -> dict:
+    out = mk.output()                  # a staging directory
+    (out.path / "orders.csv").write_text(fetch(day))
+    return {"rows": 6}
+
+@mk.step(reuse=True, output=mk.Dataset("mart.revenue"))
+def daily_revenue(orders: mk.DataVersion, day: str) -> dict: ...
+
+@mk.pipeline(title="Daily revenue")
+def daily(ctx, day: str):
+    orders = ctx.step(extract_orders, day)  # a new data version
+    return ctx.step(daily_revenue, orders, day).id  # reused`}}
+    </div>
+    <div class="window term">
+      <div class="window-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre class="shell"><code><span class="p">$</span> moksha replay daily --param day=2026-10-01..2026-10-03
+3 runs
+  extract_orders   <span class="run">3 ran</span>
+  daily_revenue    <span class="ok">3 reused</span>
+<span class="ok">3 completed</span>
+
+<span class="p">$</span> moksha dev
+<span class="dim">▶</span> Daily revenue day=2026-10-01 started
+<span class="dim">  day=2026-10-01 › extract_orders │</span> 6 orders: 3 apac, 3 eu
+<span class="dim">  day=2026-10-01 › daily_revenue</span> <span class="ok">↺ reused</span><span class="dim">: same inputs and code</span>
+<span class="ok">✓</span> Daily revenue day=2026-10-01 completed in 23ms</code></pre>
+    </div>
+  </div>
+  <p class="caption">Steps are ordinary functions. The pipeline is replayed from its history until it reaches something new, so a run can stop anywhere and pick up where it left off.</p>
+</section>
+
+<section class="why">
+  <div class="wrap two">
+    <div>
+      <p class="kicker">Why moksha</p>
+      <h2>Liberation from orchestrator overhead.</h2>
+      <p><em>Moksha</em> is Sanskrit for liberation. Orchestrators tend to ask you to run and babysit a scheduler, a web server, a metadata database, a broker and a fleet of executors, and to reshape your code around DAGs and operators. And still they may not know what your pipelines actually wrote, rerun whole backfills, or lose work in a crash.</p>
+      <p>moksha is one small binary. You write pipelines on your own terms; it handles durable runs, versioned data, not computing the same thing twice, scheduling, and workers that scale with the work, from a laptop to a Kubernetes cluster.</p>
+    </div>
+    <div class="stack">
+      <div class="stack-row strike"><span>Scheduler</span><span>Web server</span><span>Metadata DB</span><span>Broker</span><span>Executor fleet</span></div>
+      <div class="stack-arrow">↓</div>
+      <div class="stack-row one">{{template "logo"}}<span><strong>moksha</strong> one Go binary · SQLite · your bucket</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="wrap">
+    <p class="kicker">What you get</p>
+    <h2>Built for data, not just for tasks.</h2>
+    <div class="grid">
+      <div class="card"><h3>Durable runs</h3><p>Replay until blocked, durable timers, retries and timeouts, signals, runs that start runs, <code>continue_as_new</code>. Runs survive crashes, restarts and deploys.</p></div>
+      <div class="card"><h3>Data versions</h3><p>Every step output is an immutable, versioned dataset, committed exactly once, in a catalog with lineage: you always know what wrote what, from which inputs.</p></div>
+      <div class="card"><h3>Reuse, not recompute</h3><p>A step with <code>reuse=True</code> is skipped when its code, inputs and arguments are unchanged. Single-flight: the same work in flight runs once.</p></div>
+      <div class="card"><h3>Honest code versions</h3><p>A step's version covers the code it actually reaches, the packages it uses and the files it names. Change a helper: only the steps that call it rerun.</p></div>
+      <div class="card"><h3>Dataframes between steps</h3><p>Return a pandas or Polars DataFrame or an Arrow table; the next step receives it as the type it annotates, stored as Parquet.</p></div>
+      <div class="card"><h3>Schedules and subscriptions</h3><p>Cron or calendar intervals, DST-correct, with catch-up. Or let new versions of a dataset start a pipeline, in batches.</p></div>
+      <div class="card"><h3>Safe pipeline code</h3><p>A linter and runtime guards catch clocks, randomness and I/O in pipeline code. Test with scripted runs, or replay recorded runs against new code before you deploy.</p></div>
+      <div class="card"><h3>A web UI that tells you</h3><p>Runs, what happened in each in plain sentences, what steps printed and logged, why a run waits. Built into the binary.</p></div>
+      <div class="card"><h3>Workers that scale</h3><p>Processes, containers or Kubernetes Deployments, scaled from the work waiting on their queues: from zero for a backfill and back.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="arch">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>The server records. Your workers run.</h2>
+    <div class="diagram">
+      <div class="node server">
+        <p class="node-title">{{template "logo"}} moksha server <span>one Go binary</span></p>
+        <div class="chips"><span>event log + catalog (SQLite)</span><span>scheduler · timers</span><span>memoization</span><span>API</span><span>web UI</span></div>
+      </div>
+      <div class="links"><span>work, results</span><span>data</span></div>
+      <div class="pair">
+        <div class="node"><p class="node-title">Your workers</p><p>Python SDK, in your environment: your code, your dependencies.</p></div>
+        <div class="node"><p class="node-title">Bucket</p><p>A local directory or <code>s3://</code>. Only the server opens it; remote workers move data through URLs it hands out.</p></div>
+      </div>
+    </div>
+    <div class="grid three">
+      <div><h3>The server never runs your code</h3><p>It records everything that happens to a run as events and derives runs, steps and the catalog from them. It schedules, answers and stores.</p></div>
+      <div><h3>Pipelines replay</h3><p>A pipeline function replays from its history until it reaches something new. Each <code>ctx</code> call returns its recorded result, or waits for one.</p></div>
+      <div><h3>Never reuse what can't be read</h3><p>A step is reused only when a committed, readable, valid data version matches its fingerprint. When unsure, moksha reruns.</p></div>
+    </div>
+    <p class="more"><a href="{{url "docs/architecture/"}}">Read the architecture →</a></p>
+  </div>
+</section>
+
+<section class="path">
+  <div class="wrap">
+    <p class="kicker">Laptop to cluster</p>
+    <h2>The same project, all the way.</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>On your laptop</h3><p><code>moksha dev</code> in your project: server, web UI and workers in one terminal, redeployed on every change.</p></li>
+      <li><span class="n">2</span><h3>On a server</h3><p><code>moksha server</code> as a service, or <code>make up</code> with compose. <code>moksha deploy</code> ships your code to it.</p></li>
+      <li><span class="n">3</span><h3>On Kubernetes</h3><p><code>helm install</code> the chart, then <code>moksha deploy --push</code>: your pools become Deployments that scale from the work waiting.</p></li>
+    </ol>
+    <p class="more"><a href="{{url "docs/deploy/"}}">Deployment guide →</a></p>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>Try it in five minutes.</h2>
+    <p>moksha is young and changing fast: one leader, Python workers, no authentication yet. The <a href="{{url "docs/roadmap/"}}">roadmap</a> says what comes next.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{url "docs/getting-started/"}}">Get started</a>
+      <a class="btn" href="https://github.com/alpaaaca/moksha-demo">Clone the demo</a>
+    </div>
+  </div>
+</section>
+
+</main>
+{{template "footer"}}{{end}}
