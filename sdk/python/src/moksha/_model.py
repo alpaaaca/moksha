@@ -246,9 +246,28 @@ class StepDef:
     output: Dataset | None
     version: str | None
     deps: tuple[str, ...]
-    timeout: float | None
-    retry: Retry | None
-    queue: str | None
+    given: dict[str, Any] = field(default_factory=dict)  # timeout, retry, queue as the decorator gave them
+
+    @property
+    def timeout(self) -> float | None:
+        return self._setting("timeout")
+
+    @property
+    def retry(self) -> Retry | None:
+        return self._setting("retry")
+
+    @property
+    def queue(self) -> str | None:
+        return self._setting("queue")
+
+    def _setting(self, key: str) -> Any:
+        """What the decorator says, else the nearest mk.defaults (the step's
+        module, then its packages up to the top one), else None. Looked up
+        when asked, so a package's defaults apply however its modules are
+        imported."""
+        if key in self.given:
+            return self.given[key]
+        return defaults_for(self.fn.__module__).get(key)
 
     @functools.cached_property
     def _computed_version(self) -> str:
@@ -370,10 +389,76 @@ def _memo(memo: bool | str) -> tuple[str, str]:
     raise ValueError(f"memo={memo!r}: memo= is now reuse=: True, False or an age such as '1h'")
 
 
+def _seconds(who: str, v: float | str | _dt.timedelta) -> float:
+    """A duration as seconds: a number, a timedelta, or "90s", "10m", "1h30m"."""
+    if isinstance(v, _dt.timedelta):
+        v = v.total_seconds()
+    elif isinstance(v, str) and _DURATION.fullmatch(v):
+        unit = {"ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1, "m": 60, "h": 3600}
+        v = sum(float(n) * unit[u] for n, _, u in re.findall(r"(\d+(\.\d+)?)(ns|us|µs|ms|s|m|h)", v))
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+        raise ValueError(f"{who}: want a positive duration: seconds, a timedelta or '10m', got {v!r}")
+    return float(v)
+
+
+def _settings(who: str, *, timeout=None, retry=None, queue=None) -> dict[str, Any]:
+    """timeout, retry and queue as given (None: not given), checked and in
+    the form StepDef keeps them."""
+    out: dict[str, Any] = {}
+    if timeout is not None:
+        out["timeout"] = _seconds(f"{who}: timeout", timeout)
+    if retry is not None:
+        if isinstance(retry, int) and not isinstance(retry, bool) and retry >= 0:
+            retry = Retry(limit=retry)
+        if not isinstance(retry, Retry):
+            raise ValueError(f"{who}: retry must be a moksha.Retry or a number of retries, got {retry!r}")
+        out["retry"] = retry
+    if queue is not None:
+        if not isinstance(queue, str) or not queue.strip():
+            raise ValueError(f"{who}: queue must be a name, got {queue!r}")
+        out["queue"] = queue
+    return out
+
+
+# Module or package name → the settings its mk.defaults gave.
+DEFAULTS: dict[str, dict[str, Any]] = {}
+
+
+def defaults(*, timeout: float | str | _dt.timedelta | None = None, retry: Retry | int | None = None,
+             queue: str | None = None) -> None:
+    """Settings for the steps defined in the module that calls this, and in
+    every module under it when it is a package's __init__.py:
+
+        # shop/__init__.py
+        mk.defaults(timeout="10m", retry=3)
+
+    A step's own timeout=, retry= or queue= wins over these, and a module's
+    defaults over its package's, key by key. Call it once per module, at
+    the top level. reuse= and output= aren't defaults: each step says
+    those itself."""
+    caller = inspect.currentframe().f_back
+    module = caller.f_globals.get("__name__", "") if caller is not None else ""
+    if not module or module == "__main__" or caller.f_code.co_name != "<module>":
+        raise ValueError("defaults: call it at the top level of a module or a package's __init__.py")
+    if module in DEFAULTS:
+        raise ValueError(f"defaults: {module} calls it twice; give all its settings in one call")
+    DEFAULTS[module] = _settings(f"defaults in {module}", timeout=timeout, retry=retry, queue=queue)
+
+
+def defaults_for(module: str) -> dict[str, Any]:
+    """The defaults that apply in a module: its own, then each package's
+    above it, the nearer one winning for each setting."""
+    out: dict[str, Any] = {}
+    parts = module.split(".")
+    for i in range(1, len(parts) + 1):
+        out.update(DEFAULTS.get(".".join(parts[:i]), {}))
+    return out
+
+
 def step(fn: Callable | None = None, *, name: str | None = None, reuse: bool | str | _dt.timedelta | None = None,
          output: Dataset | None = None, version: str | None = None, deps: tuple[str, ...] | list[str] = (),
-         timeout: float | _dt.timedelta | None = None, retry: Retry | int | None = None, queue: str | None = None,
-         memo: bool | str | None = None):
+         timeout: float | str | _dt.timedelta | None = None, retry: Retry | int | None = None,
+         queue: str | None = None, memo: bool | str | None = None):
     """Mark a function as a step: one unit of real work (a query, an API
     call, a computation), run on a worker and retried by policy. With
     output=, what it writes becomes a new version of that dataset: return a
@@ -389,7 +474,11 @@ def step(fn: Callable | None = None, *, name: str | None = None, reuse: bool | s
     moksha points out a step that keeps getting the same result (the reuse
     hint); reuse=False says it isn't reused on purpose, which silences
     that. memo= is the old name, deprecated. The function stays callable
-    as is, for tests."""
+    as is, for tests.
+
+    timeout (seconds, "10m" or a timedelta), retry (a Retry, or an int:
+    the attempts after the first) and queue, when not given, come from
+    the nearest moksha.defaults: the step's module, else its package."""
     instead = None
     if memo is not None:
         if reuse is not None:
@@ -397,17 +486,14 @@ def step(fn: Callable | None = None, *, name: str | None = None, reuse: bool | s
         policy, instead = _memo(memo)
     else:
         policy = _reuse(reuse)
-    if isinstance(timeout, _dt.timedelta):
-        timeout = timeout.total_seconds()
-    if isinstance(retry, int):
-        retry = Retry(limit=retry)
+    given = _settings("step", timeout=timeout, retry=retry, queue=queue)
 
     def wrap(f: Callable, _caller: int = 2) -> Callable:  # _caller: the user's frame, for the warning
         if instead is not None:
             warnings.warn(f"step {name or f.__name__}: memo= is now reuse=; write {instead}", FutureWarning,
                           stacklevel=_caller)
         d = StepDef(name=name or f.__name__, fn=f, memo=policy, output=output, version=version,
-                    deps=tuple(deps), timeout=timeout, retry=retry, queue=queue)
+                    deps=tuple(deps), given=given)
         if output is not None and output.partition and output.partition not in inspect.signature(f).parameters:
             raise ValueError(f"step {d.name}: output partition {output.partition!r} is not one of its arguments")
         _register(STEPS, d)

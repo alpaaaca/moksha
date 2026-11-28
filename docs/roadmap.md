@@ -494,6 +494,14 @@ annotation that moksha points out. Design and decisions:
    no hint.
 6. **References** (`mk.table`, version tokens, the existence check) and
    **object-store checksums**: api-simplification steps 4–5.
+7. ✅ **Settings once, overridden where needed**: `mk.defaults(timeout=,
+   retry=, queue=)` in a package's `__init__.py` (or a module) for the
+   steps in it; a module's wins over its package's, a step's own over
+   both; looked up when the build is made, so import order doesn't
+   matter. `timeout=` takes `"10m"` too. Datasets are declared once
+   (`shop/datasets.py`) and referred to: `output=`, `Subscription`,
+   `ctx.latest_version` and `testing.run(versions=)` all take the
+   `mk.Dataset`. `reuse=` stays on each step.
 
 ## Remote storage
 
