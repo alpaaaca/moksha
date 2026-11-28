@@ -202,8 +202,9 @@ nothing but those) or `reuse="1h"` (results up to that age; a
 `output=mk.Dataset(name, partition="arg", keep=mk.Keep(versions=3, age=timedelta(days=30)))`
 (`keep`: retention; per partition the latest and those kept by either rule
 stay, the rest expire; without it every version stays), `version=` (pin the
-code version), `timeout=` (seconds), `retry=mk.Retry(limit, backoff,
-initial, max)` or an int, `queue=`. Pass data versions as arguments: they
+code version), `timeout=` (seconds, `"10m"` or a `timedelta`),
+`retry=mk.Retry(limit, backoff, initial, max)` or an int (the retries
+after the first attempt), `queue=`. Pass data versions as arguments: they
 travel as inputs (lineage, and content hashes in the fingerprint), not
 inside the arguments. That holds inside lists, tuples, dicts and
 dataclasses too (`ctx.step(combine, [a, b])`, a subscribed pipeline's
@@ -285,6 +286,50 @@ def daily(ctx, day: str):
   describe)` adds a type; codecs write Parquet, so each can read what the
   others wrote.
 - Needs a server with a bucket (`moksha dev` has one).
+
+
+### Settings for many steps: `mk.defaults`
+
+`timeout=`, `retry=` and `queue=` are usually the same for most of a
+project's steps. Say them once, in the package's `__init__.py`; a step
+that needs something else says it on its own decorator, and that wins:
+
+```python
+# shop/__init__.py
+import moksha as mk
+mk.defaults(timeout="10m", retry=3)
+
+# shop/steps.py
+@mk.step(reuse=True, output=datasets.fx, timeout=30)   # timeout 30s; retry=3 from shop
+def fx_rates(day: str): ...
+```
+
+The defaults of a package apply to every step in it and in the packages
+under it; a module's own `mk.defaults` wins over its package's, setting by
+setting, and a step's own settings win over both. Call it once per module,
+at the top level; where in the file doesn't matter. `reuse=` and `output=`
+aren't defaults: what a step reuses and writes is said on the step.
+Changing defaults is a new build, like changing a decorator.
+
+### Datasets, declared once
+
+Declare each dataset once, in one module, and refer to it everywhere
+else, so its name, partition and retention aren't repeated (and a typo
+fails at import instead of making a new dataset):
+
+```python
+# shop/datasets.py
+import moksha as mk
+shop_daily = mk.Dataset("mart.shop_daily", partition="day")
+
+# elsewhere
+@mk.step(reuse=True, output=datasets.shop_daily)
+...
+@mk.pipeline(subscribe=mk.Subscription(datasets.shop_daily, debounce=20))
+...
+ctx.latest_version(datasets.shop_daily, partition=day)
+testing.run(month_end, {...}, versions={datasets.shop_daily: ...})
+```
 
 ## Worker
 

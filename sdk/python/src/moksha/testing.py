@@ -75,7 +75,7 @@ class Run:
 
 def run(pipeline: Callable | str, params: dict | None = None, *, steps: dict[str, Any] | None = None,
         run_steps: bool = False, signals: dict[str, Any] | None = None,
-        versions: dict[str, DataVersion | None] | None = None, children: dict[str, Any] | None = None,
+        versions: dict[str | _model.Dataset, DataVersion | None] | None = None, children: dict[str, Any] | None = None,
         now: _dt.datetime = START, run_id: str = "test-run") -> Run:
     """Run a pipeline to its end with these inputs (params), against
     scripted results.
@@ -85,12 +85,14 @@ def run(pipeline: Callable | str, params: dict | None = None, *, steps: dict[str
     run_steps: call the real step functions for steps not in steps.
     signals: signal name → payload, or a list of payloads (one per wait).
     A wait with a timeout and no payload left times out.
-    versions: dataset name → what ctx.latest_version returns (default None).
+    versions: dataset (a moksha.Dataset or its name) → what
+    ctx.latest_version returns (default None).
     children: name of a pipeline it runs (ctx.run) → its result, a function
     called with its inputs, or an exception (that run fails).
     """
     d = _pipeline_def(pipeline)
-    sim = _Server(steps or {}, run_steps, signals or {}, versions or {}, children or {}, now)
+    versions = {k.name if isinstance(k, _model.Dataset) else k: v for k, v in (versions or {}).items()}
+    sim = _Server(steps or {}, run_steps, signals or {}, versions, children or {}, now)
     event_log = [sim.event("RunStarted", {"name": d.name, "params": encode(params or {})})]
     for _ in range(MAX_ROUNDS):
         r = _replay.replay(d, run_id, encode(params or {}), event_log)
