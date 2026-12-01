@@ -337,6 +337,9 @@ func (b *builder) link(p *page, dest string) string {
 	if t, ok := b.bySrc[target]; ok {
 		return b.base + "docs/" + t.Slug + "/" + frag
 	}
+	if slug, ok := aliases[target]; ok {
+		return b.base + "docs/" + slug + "/"
+	}
 	return repo + "/blob/main/" + target + frag
 }
 

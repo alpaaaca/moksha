@@ -9,7 +9,7 @@
       {{range nav}}
       <div class="nav-section">
         <p class="nav-title">{{.Title}}</p>
-        {{range .Pages}}<a href="{{url (print "docs/" .Slug "/")}}"{{if eq .Slug $cur}} class="active" aria-current="page"{{end}}>{{.Title}}{{if .Design}}<span class="tag">design</span>{{end}}</a>{{end}}
+        {{range .Pages}}<a href="{{url (print "docs/" .Slug "/")}}"{{if eq .Slug $cur}} class="active" aria-current="page"{{end}}>{{.Title}}</a>{{end}}
       </div>
       {{end}}
     </nav>
@@ -17,7 +17,6 @@
   <main class="doc">
     <article class="prose">
       <h1>{{.Title}}</h1>
-      {{if .Design}}<p class="callout"><strong>Design note.</strong> This page explains a design and how it came to be; parts of it may not be built yet. The <a href="{{url "docs/roadmap/"}}">roadmap</a> says what is.</p>{{end}}
       {{.Body}}
     </article>
     <nav class="pager">

@@ -73,7 +73,7 @@ spec-kit.
 | `sdk/python/` | Python SDK (stdlib only, Python ≥ 3.12): `@pipeline`, `@step`, replay engine, worker; pytest runs it against a real `moksha dev` |
 | `sdk/python/tests/projects/revenue/` | The revenue project the end-to-end tests run (`test_example.py`, `test_remote.py`); the example people try is in [moksha-demo](https://github.com/alpaaaca/moksha-demo) |
 | `tests/` | Cross-package end-to-end tests (leader restarts) |
-| `site/` | The website (landing page and docs), built from the repo's markdown: `nav.go` says which files are pages; `content/` holds pages only the site has; a Go module of its own; `.github/workflows/site.yml` publishes it to GitHub Pages |
+| `site/` | The website: a landing page and the user docs, laid out like Airflow's (get started, a page per concept, guides, reference for `mk.*`, `ctx` and the CLI) in `site/content/`, plus `docs/config.md` and `docs/deploy.md`; `nav.go` lists the pages; a Go module of its own; `.github/workflows/site.yml` publishes it to GitHub Pages |
 | `Dockerfile`, `sdk/python/Dockerfile`, `deploy/` | Images (server; worker base), `deploy/compose.yaml`, the Helm chart `deploy/helm/moksha`; `make images` |
 
 ## Words
@@ -126,9 +126,10 @@ The SDK, CLI, web UI, docs, API, proto and Go code all say these.
   integration tests in `tests/`. Pure logic (`internal/schedule`, `internal/core`
   with a fake clock) gets tests with no real processes or timers.
 - Keep docs in step with code: update `docs/roadmap.md` status and any
-  affected doc in the same PR. The website's docs are those files: a new
-  doc page goes in `site/nav.go`, and links between docs are relative
-  markdown links (`config.md#the-bucket`), which the site rewrites.
+  affected doc in the same PR. A change to the SDK's API or the CLI
+  updates its concept page and `site/content/reference/` too; a new page
+  goes in `site/nav.go`. Links between docs are relative markdown links
+  (`steps.md#queues`), which the site rewrites.
 
 ## Commands
 

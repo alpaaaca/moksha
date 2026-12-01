@@ -170,8 +170,9 @@ web UI, invalidating data versions, and showing what is stale. See
 
 ## Documentation
 
-The docs are on the website, [alpaaaca.github.io/moksha](https://alpaaaca.github.io/moksha/),
-made from these files:
+The docs are on the website, [alpaaaca.github.io/moksha](https://alpaaaca.github.io/moksha/):
+concepts, guides, and the reference for the Python API and the CLI
+([site/content](site/content)). In this repo:
 
 - [Writing pipelines and steps](sdk/python/README.md): the Python SDK and the worker
 - [Configuration](docs/config.md): `moksha.yaml`

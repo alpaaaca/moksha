@@ -9,7 +9,7 @@
     <h1>Pipelines as plain Python.<br><span class="grad">Every output a version.</span></h1>
     <p class="lede">moksha runs your pipelines to completion through crashes, deploys and long waits, keeps every output as an immutable, versioned dataset, and on a rerun or a backfill skips every step whose code and inputs didn't change.</p>
     <div class="cta">
-      <a class="btn primary" href="{{url "docs/getting-started/"}}">Get started</a>
+      <a class="btn primary" href="{{url "docs/get-started/quick-start/"}}">Get started</a>
       <a class="btn" href="{{repo}}">View on GitHub</a>
     </div>
     <div class="install" data-tabs>
@@ -117,7 +117,7 @@ def daily(ctx, day: str):
       <div><h3>Pipelines replay</h3><p>A pipeline function replays from its history until it reaches something new. Each <code>ctx</code> call returns its recorded result, or waits for one.</p></div>
       <div><h3>Never reuse what can't be read</h3><p>A step is reused only when a committed, readable, valid data version matches its fingerprint. When unsure, moksha reruns.</p></div>
     </div>
-    <p class="more"><a href="{{url "docs/architecture/"}}">Read the architecture →</a></p>
+    <p class="more"><a href="{{url "docs/concepts/architecture/"}}">How moksha works →</a></p>
   </div>
 </section>
 
@@ -130,16 +130,16 @@ def daily(ctx, day: str):
       <li><span class="n">2</span><h3>On a server</h3><p><code>moksha server</code> as a service, or <code>make up</code> with compose. <code>moksha deploy</code> ships your code to it.</p></li>
       <li><span class="n">3</span><h3>On Kubernetes</h3><p><code>helm install</code> the chart, then <code>moksha deploy --push</code>: your pools become Deployments that scale from the work waiting.</p></li>
     </ol>
-    <p class="more"><a href="{{url "docs/deploy/"}}">Deployment guide →</a></p>
+    <p class="more"><a href="{{url "docs/guides/deployment/"}}">Deployment guide →</a></p>
   </div>
 </section>
 
 <section class="closing">
   <div class="wrap">
     <h2>Try it in five minutes.</h2>
-    <p>moksha is young and changing fast: one leader, Python workers, no authentication yet. The <a href="{{url "docs/roadmap/"}}">roadmap</a> says what comes next.</p>
+    <p>moksha is young and changing fast: one leader, Python workers, no authentication yet. The <a href="{{repo}}/blob/main/docs/roadmap.md">roadmap</a> says what comes next.</p>
     <div class="cta">
-      <a class="btn primary" href="{{url "docs/getting-started/"}}">Get started</a>
+      <a class="btn primary" href="{{url "docs/get-started/quick-start/"}}">Get started</a>
       <a class="btn" href="https://github.com/alpaaaca/moksha-demo">Clone the demo</a>
     </div>
   </div>
