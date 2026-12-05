@@ -209,16 +209,19 @@ this, and the server commits whatever files a succeeded attempt reports.
 ### SQL steps
 
 ```python
-build_revenue = step.sql(
+build_revenue = mk.sql(
     "sql/daily_revenue.sql",
-    engine="bigquery",
-    output=Dataset("marketing.daily_revenue", partition="day"),
+    inputs={"orders": ORDERS},
+    output=mk.Dataset("marketing.daily_revenue", partition="day"),
 )
 ```
 
 The SQL uses `{{ input("orders") }}` and `{{ partition }}`. The worker
 resolves inputs to the exact locations of the input data versions, so a replay reads
-the same versions (while they are readable, see Commits).
+the same versions (while they are readable, see Commits). It runs the
+query on DuckDB and writes Parquet into staging; warehouses come with
+references. A dbt project runs as a step per model. Design, with
+branches: [sql-dbt-branches.md](sql-dbt-branches.md) (not built).
 
 ## Run execution
 
@@ -435,7 +438,7 @@ Inside one run a completed step is never run again, with or without it.
   run). On the wire a step command carries its `reuse=` as `memo: ""`
   (never), `fingerprint` or `ttl:<duration>`; the SDK passes data versions as inputs rather than inside
   the arguments, so the fingerprint sees their content hashes.
-- **SQL steps** (`step.sql`) default to `reuse=True`: moksha resolves every
+- **SQL steps** (`mk.sql`) default to `reuse=True`: moksha resolves every
   `{{ input(...) }}` itself, so it knows all inputs. lint (later, with SQL steps) flags
   table references that bypass `input()`, since those are hidden inputs.
 

@@ -34,6 +34,7 @@ that only matters at scale waits.
 | M6: Projects everywhere, native on Kubernetes | **In progress** |
 | Remote storage: object-store buckets, remote workers | **In progress** |
 | Authoring API: values, dataframes, `reuse=` | **In progress** |
+| SQL, dbt and branches | Planned |
 | Later | — |
 
 M3a → M3b → M3c are sequential; the end of M3c is the first demo. M4 and M5
@@ -541,12 +542,45 @@ Open questions:
   the store, e.g. a warehouse engine scanning Parquet in place): an opt-in
   mode later, if transfer URLs turn out too slow for some steps.
 
+## SQL, dbt and branches
+
+Goal: SQL transforms and dbt projects get what Python steps have (reuse
+by fingerprint, data versions, lineage), and a pull request gets a branch
+that builds only what it changes and says what differs from main.
+Design: [sql-dbt-branches.md](sql-dbt-branches.md). Steps, each one PR:
+
+1. **`mk.sql` on DuckDB**: DuckDB in the worker over input data versions
+   (local files or transfer URLs), Parquet into staging; code version
+   from the SQL and `deps=`; `reuse=True` by default; external access off.
+2. **Lint for SQL**: tables outside `input()`, file and URL readers,
+   non-deterministic functions.
+3. **Branches in the core and the catalog**: runs and data versions carry
+   a branch; latest on the branch, then main; `--branch` on `start`,
+   `replay`, `datasets`, `versions`; schedules on main only; `ctx.branch`.
+   Not in the fingerprint, so a branch reuses main's data versions and
+   main later reuses the branch's.
+4. **Branch deployments**: `moksha deploy --branch`, runs routed to the
+   branch's build, `moksha delete --branch` expiring what only the branch
+   built.
+5. **`moksha diff`**: branch against main per dataset and partition, from
+   the catalog; row-level diffs in a worker; a CI guide.
+6. **dbt on DuckDB**: a step per model from `manifest.json`, tests as
+   steps, sources mapped to datasets, `external` materialization into
+   staging.
+7. **dbt on warehouses**: after references (Authoring API step 6).
+8. **Web UI**: branches and the diff (with M5's catalog).
+
+Done when: a SQL change in the revenue project, deployed on a branch and
+replayed over a month, reuses every upstream step, `moksha diff` shows
+what changed against main, and after the change is deployed on main a
+replay there reuses what the branch built.
+
 ## Later
 
 Roughly in order of expected need:
 
 - OpenLineage export.
-- SQL steps (`step.sql`) and a dbt step.
+- SQL steps and dbt: see "SQL, dbt and branches".
 - Warehouse and table-format adapters (object-store buckets: see "Remote storage").
 - Pod steps: local containers in single-node mode, Kubernetes Jobs in a
   cluster (starting from the v1 task contract).
@@ -575,7 +609,8 @@ Roughly in order of expected need:
 | Python SDK packaging | `sdk/python` in this repo, published as `moksha` on PyPI | M3c |
 | Memoization default | **Decided** (2026-11-07): opt-in per step, renamed `reuse=True` / `reuse="1h"` (`memo=` deprecated); moksha points out steps that would be reused; `--reuse=none` and `replay --dry-run` per run. Not reuse by default: a forgotten opt-out would reuse stale results silently ([api-simplification.md](api-simplification.md#4-reuse-opt-in-as-reuse-with-moksha-pointing-out-where-it-helps)) | Done |
 | Code version default | Decided ([S2](spikes/s2-code-version.md)): code the step reaches + versions of the packages it uses + Python version + `deps=`, overridable with `version=` | M3b |
-| dbt integration | One step per project, one data version per model | Later |
+| dbt integration | A step per model from `manifest.json` (not one per project, which is reused only when nothing changed); dbt-duckdb first, warehouses after references ([sql-dbt-branches.md](sql-dbt-branches.md#3-dbt-a-step-per-model)) | SQL, dbt and branches |
+| Branches | Runs and data versions carry a branch; not in the fingerprint, so merging data is main reusing it, no promote ([sql-dbt-branches.md](sql-dbt-branches.md#2-branches)) | SQL, dbt and branches |
 | Catalog interoperability | OpenLineage export first; Iceberg REST catalog later, if at all | Later |
 | Failover | Nodes that supervise workers and can lead; bucket lease + Litestream first, embedded Raft if no-loss is needed ([failover.md](failover.md)) | Failover |
 | Projects | A repo's `moksha.yaml` (`kind: Project`: build, pools, env) and `moksha deploy`: build and push an image, show what reruns, the server runs and scales its workers; `moksha delete` ([projects.md](projects.md)). Decided: pools only from the project file, no `moksha workers`, the server's `workers:` becomes `pools:` for external pools (M6) | Before production use |
