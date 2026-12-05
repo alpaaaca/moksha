@@ -69,7 +69,10 @@ pipeline code must make the same calls in the same order every time:
 - `python -m moksha.lint` checks pipeline code for all of this before it
   runs (the clock, randomness, set iteration, I/O, `except:`, steps called
   directly, and `memo=`, the old name of `reuse=`), from the source, for the modules in `pyproject.toml` or the
-  paths given. `# noqa: MK003` silences one line.
+  paths given. `# noqa: MK003` silences one line. It also checks SQL
+  steps' files (MK008–MK011: the template, tables that aren't inputs,
+  files and URLs read directly, `now()` in a reused step), the query
+  parsed with DuckDB; `-- noqa: MK009` silences a line of SQL.
 - **Don't swallow `moksha.Blocked`.** It is a `BaseException`, so
   `except Exception:` is safe; a bare `except:` is not.
 - `ctx.state` is a dict rebuilt by every replay; it holds what the run

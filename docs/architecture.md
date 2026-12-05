@@ -440,7 +440,7 @@ Inside one run a completed step is never run again, with or without it.
   (never), `fingerprint` or `ttl:<duration>`; the SDK passes data versions as inputs rather than inside
   the arguments, so the fingerprint sees their content hashes.
 - **SQL steps** (`mk.sql`) default to `reuse=True`: moksha resolves every
-  `{{ input(...) }}` itself, so it knows all inputs. lint (later, with SQL steps) flags
+  `{{ input(...) }}` itself, so it knows all inputs. lint (MK009–MK011) flags
   table references that bypass `input()`, since those are hidden inputs.
 
 **The reuse hint** shows users where `reuse=True` would help. Every step

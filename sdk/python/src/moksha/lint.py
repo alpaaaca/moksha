@@ -17,10 +17,22 @@ before anything runs, by reading the source (nothing is imported):
     MK006  a step called directly instead of through ctx.step
     MK007  @step(memo=...): the old name of reuse=
 
+and in the SQL files of SQL steps (mk.sql), see moksha._sqllint:
+
+    MK008  the SQL file or its template (missing, a bad tag, inputs= and
+           the SQL's input(...) don't agree)
+    MK009  a table that isn't an input, or more than one SELECT query
+    MK010  a file or URL read directly
+    MK011  now(), random() and the like in a step that is reused
+
+MK009–MK011 parse the query with DuckDB, and are skipped (with a note)
+where it isn't installed.
+
 Only code inside functions decorated with moksha's @pipeline (or @pipeline) is checked
 (nested functions included, helpers it calls not), and MK007 on steps'
 decorators. Silence a line with
-`# noqa: MK004` (or a bare `# noqa`). Exits 1 if anything is found.
+`# noqa: MK004` (or a bare `# noqa`), and a line of SQL with `-- noqa: MK009`.
+Exits 1 if anything is found.
 """
 
 from __future__ import annotations
@@ -31,6 +43,8 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import _sqllint
 
 CLOCK = {"time.time", "time.time_ns", "datetime.datetime.now", "datetime.datetime.utcnow",
          "datetime.datetime.today", "datetime.date.today"}
@@ -59,8 +73,13 @@ class Finding:
         return f"{self.path}:{self.line}:{self.col + 1}: {self.code} {self.message}"
 
 
-def lint_source(source: str, path: str = "<string>") -> list[Finding]:
-    """Lint one module's source."""
+# Notes for people, printed once by main: what lint couldn't check.
+NOTES: set[str] = set()
+
+
+def lint_source(source: str, path: str = "<string>", file: Path | None = None) -> list[Finding]:
+    """Lint one module's source. file is where it is, to find the SQL files
+    of its SQL steps (relative to its project root); default: from path."""
     try:
         tree = ast.parse(source, path)
     except SyntaxError as e:
@@ -76,7 +95,35 @@ def lint_source(source: str, path: str = "<string>") -> list[Finding]:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             findings += _old_memo(path, names, node)
     lines = source.splitlines()
-    return sorted({f for f in findings if not _silenced(f, lines)}, key=lambda f: (f.line, f.col, f.code))
+    findings = [f for f in findings if not _silenced(f, lines)]
+    findings += _sql_findings(tree, names, path, file if file is not None else Path(path))
+    return sorted(set(findings), key=lambda f: (f.path != path, f.path, f.line, f.col, f.code))
+
+
+def _sql_findings(tree: ast.Module, names: dict[str, str], path: str, file: Path) -> list[Finding]:
+    """MK008–MK011 for the module's mk.sql calls: at the call, or in the SQL file."""
+    out: list[Finding] = []
+    lines = None
+    for call in _sqllint.calls(tree, lambda e: _qualified(e, names)):
+        sql_file, problems, parsed = _sqllint.check(call, file.resolve() if file.exists() else None)
+        if not parsed:
+            NOTES.add("SQL queries not checked (MK009–MK011): DuckDB isn't installed (pip install duckdb)")
+        if sql_file is not None:
+            lines = sql_file.read_text().splitlines()
+            shown = _shown(sql_file)
+        for p in problems:
+            if p.sql:
+                if not _sqllint.silenced(p, lines or []):
+                    out.append(Finding(shown, p.line, p.col, p.code, p.message))
+            else:
+                out.append(Finding(path, p.line, p.col, p.code, p.message))
+    return out
+
+
+def _shown(p: Path) -> str:
+    cwd = Path.cwd().resolve()
+    p = p.resolve()
+    return str(p.relative_to(cwd)) if p.is_relative_to(cwd) else str(p)
 
 
 def _old_memo(path: str, names: dict[str, str], fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[Finding]:
@@ -257,9 +304,11 @@ def main(argv: list[str] | None = None) -> int:
     findings = []
     for f in files_for(targets, root):
         shown = f.relative_to(root) if f.is_relative_to(root) else f
-        findings += lint_source(f.read_text(), str(shown))
+        findings += lint_source(f.read_text(), str(shown), f)
     for f in findings:
         print(f)
+    for n in sorted(NOTES):
+        print(f"note: {n}", file=sys.stderr)
     if findings:
         print(f"{len(findings)} problem{'s' * (len(findings) != 1)}", file=sys.stderr)
     return 1 if findings else 0

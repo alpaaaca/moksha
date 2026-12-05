@@ -1,7 +1,7 @@
 # SQL steps, dbt and branches
 
-> **Status:** design note; step 1 (`mk.sql` on DuckDB) is built, the
-> rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
+> **Status:** design note; steps 1–2 (`mk.sql` on DuckDB, lint for SQL)
+> are built, the rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
 > the bucket and transfer URLs ([remote-storage.md](remote-storage.md)),
 > deployments ([projects.md](projects.md)) and, for warehouses,
 > references ([api-simplification.md](api-simplification.md#3-spark-and-warehouses-references-not-copies)).
@@ -109,11 +109,14 @@ replaces it for a Python step.
 query can read only what it is given, so moksha knows all its inputs.
 The exceptions are hidden inputs, which lint finds:
 
-- **Lint** (`python -m moksha.lint`, a new check): DuckDB can list the
-  tables a query reads. A table that isn't an `input(...)`, a function
-  that reads files or URLs (`read_parquet('s3://…')`,
-  `read_csv('https://…')`), or a non-deterministic function (`now()`,
-  `random()`) without `reuse=False` is flagged, with the file and line.
+- **Lint** (`python -m moksha.lint`, MK008–MK011): it finds the `mk.sql`
+  calls in the source and parses their queries with DuckDB
+  (`json_serialize_sql`). A table that isn't an `input(...)` or a CTE, a
+  function that reads files or URLs (`read_parquet('s3://…')`,
+  `read_csv('https://…')`, `FROM 'x.csv'`), or a non-deterministic
+  function (`now()`, `random()`) without `reuse=False` is flagged, with
+  the file and line in the SQL. Without DuckDB only the template is
+  checked.
 - **At run time** the worker runs DuckDB with external access off
   (`enable_external_access = false`) except for the input files'
   directories and the attempt's staging directory

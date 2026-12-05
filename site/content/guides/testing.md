@@ -12,7 +12,8 @@ python -m moksha.lint shop/pipelines.py
 
 It reads the source of your pipelines and flags what would break a
 replay: the clock, randomness, I/O, set iteration, bare `except:`, steps
-called directly ([the rules](../concepts/determinism.md#guards-and-the-linter)).
+called directly; and in [SQL steps](../concepts/sql.md), tables and files
+that aren't inputs ([the rules](../concepts/determinism.md#guards-and-the-linter)).
 `# noqa: MK004` silences one line. It exits 1 if it finds anything, so
 it fits in CI.
 
