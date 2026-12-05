@@ -5,9 +5,11 @@ import (
 	"time"
 )
 
-// Retention keeps, per partition of a dataset, the latest committed data version
-// and those among the newest Versions or committed less than Age ago; the
-// rest of its committed data versions can expire. A zero field is an unset rule.
+// Retention keeps, per partition of a dataset and per branch, the latest committed
+// data version and those among the newest Versions or committed less than
+// Age ago; the rest of its committed data versions can expire. A data version
+// main (or another branch) reused from the branch that built it counts on
+// both, from when it was reused. A zero field is an unset rule.
 type Retention struct {
 	Dataset   string
 	Versions  int
@@ -68,13 +70,20 @@ const inUse = `
 func (s *Store) ExpiryCandidates(ctx context.Context, r Retention, now time.Time, limit int) ([]DataVersion, error) {
 	cutoff := now.Add(-r.Age)
 	return queryAll(ctx, s.r, scanDataVersion, inUse+`
-		SELECT `+dataVersionColumns+` FROM (
-			SELECT *, ROW_NUMBER() OVER (PARTITION BY tenant, partition ORDER BY committed_at DESC, id DESC) AS rn
-			FROM data_versions WHERE dataset = ? AND state = 'committed')
-		WHERE rn > 1
-			AND (? = 0 OR rn > ?)
-			AND (? = 0 OR committed_at < ?)
+		, held(id, tenant, partition, branch, at, reuse) AS (
+			SELECT id, tenant, partition, branch, committed_at, 0 FROM data_versions WHERE dataset = ? AND state = 'committed'
+			UNION ALL SELECT d.id, d.tenant, d.partition, b.branch, b.reused_at, 1
+			FROM branch_reuses b JOIN data_versions d ON d.id = b.data_version_id
+			WHERE d.dataset = ? AND d.state = 'committed'),
+		kept(id) AS (
+			SELECT id FROM (
+				SELECT id, at, ROW_NUMBER() OVER (PARTITION BY tenant, partition, branch ORDER BY at DESC, reuse DESC, id DESC) AS rn
+				FROM held)
+			WHERE rn = 1 OR (? <> 0 AND rn <= ?) OR (? <> 0 AND at >= ?))
+		SELECT `+dataVersionColumns+` FROM data_versions
+		WHERE dataset = ? AND state = 'committed'
+			AND id NOT IN (SELECT id FROM kept)
 			AND id NOT IN (SELECT id FROM in_use WHERE id IS NOT NULL)
 		ORDER BY committed_at, id LIMIT ?`,
-		r.Dataset, r.Versions, r.Versions, int64(r.Age), formatTime(cutoff), limit)
+		r.Dataset, r.Dataset, r.Versions, r.Versions, int64(r.Age), formatTime(cutoff), r.Dataset, limit)
 }

@@ -556,11 +556,16 @@ Design: [sql-dbt-branches.md](sql-dbt-branches.md). Steps, each one PR:
    from the SQL and `deps=`; `reuse=True` by default; external access off.
 2. ✅ **Lint for SQL**: tables outside `input()`, file and URL readers,
    non-deterministic functions.
-3. **Branches in the core and the catalog**: runs and data versions carry
-   a branch; latest on the branch, then main; `--branch` on `start`,
-   `replay`, `datasets`, `versions`; schedules on main only; `ctx.branch`.
-   Not in the fingerprint, so a branch reuses main's data versions and
-   main later reuses the branch's.
+3. ✅ **Branches in the core and the catalog**: runs and data versions
+   carry a branch (`StartRun.branch`, `RunStarted`, children and
+   continuations inherit it); latest on the branch, then main, where a
+   data version a run reused from another branch counts as its own from
+   then on (`branch_reuses`); `--branch` on `start`, `replay`, `datasets`,
+   `versions`; schedules on main only, subscriptions batched per branch;
+   retention keeps each branch's latest; `ctx.branch`, `mk.branch()`,
+   `client.start_run(branch=)`, `testing.run(branch=)`. Not in the
+   fingerprint, so a branch reuses main's data versions and main later
+   reuses the branch's. Staleness (`moksha stale`) stays main's.
 4. **Branch deployments**: `moksha deploy --branch`, runs routed to the
    branch's build, `moksha delete --branch` expiring what only the branch
    built.

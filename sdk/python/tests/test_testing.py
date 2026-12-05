@@ -149,3 +149,20 @@ def test_replay_recorded_event_logs(server, tmp_path):
 
     renamed = replay(V1.replace("rp_step", "rp_other"))
     assert renamed.returncode == 1 and "replay issued step 'rp_other'" in renamed.stdout
+
+
+@mk.step
+def t_where() -> str:
+    return mk.branch() or "main"
+
+
+@mk.pipeline
+def where(ctx):
+    return [ctx.branch, ctx.step(t_where)]
+
+
+def test_branch():
+    assert testing.run(where, run_steps=True).result == [None, "main"]
+    assert testing.run(where, run_steps=True, branch="pr-1").result == ["pr-1", "pr-1"]
+    assert testing.run(where, steps={"t_where": lambda: mk.branch()}, branch="pr-1").result == ["pr-1", "pr-1"]
+    assert mk.branch() is None, "only while the step runs"

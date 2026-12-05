@@ -629,10 +629,12 @@ type DataVersion struct {
 	// pending, committed, invalid or expired.
 	State string `protobuf:"bytes,12,opt,name=state,proto3" json:"state,omitempty"`
 	// Why it is invalid or expired.
-	Reason        string                 `protobuf:"bytes,13,opt,name=reason,proto3" json:"reason,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	CommittedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=committed_at,json=committedAt,proto3" json:"committed_at,omitempty"`
-	RetiredAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=retired_at,json=retiredAt,proto3" json:"retired_at,omitempty"`
+	Reason      string                 `protobuf:"bytes,13,opt,name=reason,proto3" json:"reason,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CommittedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=committed_at,json=committedAt,proto3" json:"committed_at,omitempty"`
+	RetiredAt   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=retired_at,json=retiredAt,proto3" json:"retired_at,omitempty"`
+	// The branch of the run that built it; empty for main.
+	Branch        string `protobuf:"bytes,17,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -779,6 +781,13 @@ func (x *DataVersion) GetRetiredAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *DataVersion) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
 type ListDatasetsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty: every tenant.
@@ -876,7 +885,10 @@ type ListPartitionsRequest struct {
 	// Only partitions after this one (paging).
 	After string `protobuf:"bytes,3,opt,name=after,proto3" json:"after,omitempty"`
 	// Default 100, at most 1000.
-	Limit         int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Each partition's latest as this branch sees it: its own data versions
+	// (built there, or reused from another branch), else main's. Empty: main.
+	Branch        string `protobuf:"bytes,5,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -937,6 +949,13 @@ func (x *ListPartitionsRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *ListPartitionsRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
 }
 
 type Partition struct {
@@ -1056,7 +1075,9 @@ type ListDataVersionsRequest struct {
 	// Only data versions older than this one (paging).
 	BeforeId string `protobuf:"bytes,5,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
 	// Default 50, at most 1000.
-	Limit         int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Only data versions built on this branch; empty: main. Unset: any.
+	Branch        *string `protobuf:"bytes,7,opt,name=branch,proto3,oneof" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1131,6 +1152,13 @@ func (x *ListDataVersionsRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *ListDataVersionsRequest) GetBranch() string {
+	if x != nil && x.Branch != nil {
+		return *x.Branch
+	}
+	return ""
 }
 
 type ListDataVersionsResponse struct {
@@ -1586,7 +1614,7 @@ const file_moksha_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12#\n" +
 	"\rkeep_versions\x18\x05 \x01(\x05R\fkeepVersions\x124\n" +
-	"\bkeep_for\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\akeepFor\"\x9f\x04\n" +
+	"\bkeep_for\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\akeepFor\"\xb7\x04\n" +
 	"\vDataVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06tenant\x18\x02 \x01(\tR\x06tenant\x12\x18\n" +
@@ -1607,16 +1635,18 @@ const file_moksha_v1_catalog_proto_rawDesc = "" +
 	"created_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12=\n" +
 	"\fcommitted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vcommittedAt\x129\n" +
 	"\n" +
-	"retired_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tretiredAt\"-\n" +
+	"retired_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tretiredAt\x12\x16\n" +
+	"\x06branch\x18\x11 \x01(\tR\x06branch\"-\n" +
 	"\x13ListDatasetsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\"F\n" +
 	"\x14ListDatasetsResponse\x12.\n" +
-	"\bdatasets\x18\x01 \x03(\v2\x12.moksha.v1.DatasetR\bdatasets\"u\n" +
+	"\bdatasets\x18\x01 \x03(\v2\x12.moksha.v1.DatasetR\bdatasets\"\x8d\x01\n" +
 	"\x15ListPartitionsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x18\n" +
 	"\adataset\x18\x02 \x01(\tR\adataset\x12\x14\n" +
 	"\x05after\x18\x03 \x01(\tR\x05after\x12\x14\n" +
-	"\x05limit\x18\x04 \x01(\x05R\x05limit\"~\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06branch\x18\x05 \x01(\tR\x06branch\"~\n" +
 	"\tPartition\x12\x1c\n" +
 	"\tpartition\x18\x01 \x01(\tR\tpartition\x12.\n" +
 	"\x06latest\x18\x02 \x01(\v2\x16.moksha.v1.DataVersionR\x06latest\x12#\n" +
@@ -1624,16 +1654,18 @@ const file_moksha_v1_catalog_proto_rawDesc = "" +
 	"\x16ListPartitionsResponse\x124\n" +
 	"\n" +
 	"partitions\x18\x01 \x03(\v2\x14.moksha.v1.PartitionR\n" +
-	"partitions\"\xc7\x01\n" +
+	"partitions\"\xef\x01\n" +
 	"\x17ListDataVersionsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x18\n" +
 	"\adataset\x18\x02 \x01(\tR\adataset\x12!\n" +
 	"\tpartition\x18\x03 \x01(\tH\x00R\tpartition\x88\x01\x01\x12\x16\n" +
 	"\x06states\x18\x04 \x03(\tR\x06states\x12\x1b\n" +
 	"\tbefore_id\x18\x05 \x01(\tR\bbeforeId\x12\x14\n" +
-	"\x05limit\x18\x06 \x01(\x05R\x05limitB\f\n" +
+	"\x05limit\x18\x06 \x01(\x05R\x05limit\x12\x1b\n" +
+	"\x06branch\x18\a \x01(\tH\x01R\x06branch\x88\x01\x01B\f\n" +
 	"\n" +
-	"_partition\"W\n" +
+	"_partitionB\t\n" +
+	"\a_branch\"W\n" +
 	"\x18ListDataVersionsResponse\x12;\n" +
 	"\rdata_versions\x18\x01 \x03(\v2\x16.moksha.v1.DataVersionR\fdataVersions\"'\n" +
 	"\x15GetDataVersionRequest\x12\x0e\n" +

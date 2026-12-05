@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import _model, _replay
+from . import _model, _output, _replay
 from ._model import DataVersion, decode, encode
 
 START = _dt.datetime(2026, 1, 1, tzinfo=_dt.timezone.utc)
@@ -76,7 +76,7 @@ class Run:
 def run(pipeline: Callable | str, params: dict | None = None, *, steps: dict[str, Any] | None = None,
         run_steps: bool = False, signals: dict[str, Any] | None = None,
         versions: dict[str | _model.Dataset, DataVersion | None] | None = None, children: dict[str, Any] | None = None,
-        now: _dt.datetime = START, run_id: str = "test-run") -> Run:
+        now: _dt.datetime = START, run_id: str = "test-run", branch: str | None = None) -> Run:
     """Run a pipeline to its end with these inputs (params), against
     scripted results.
 
@@ -89,11 +89,17 @@ def run(pipeline: Callable | str, params: dict | None = None, *, steps: dict[str
     ctx.latest_version returns (default None).
     children: name of a pipeline it runs (ctx.run) → its result, a function
     called with its inputs, or an exception (that run fails).
+    branch: the branch the run is on (ctx.branch, and mk.branch() in steps
+    run with run_steps); None: main.
     """
     d = _pipeline_def(pipeline)
     versions = {k.name if isinstance(k, _model.Dataset) else k: v for k, v in (versions or {}).items()}
     sim = _Server(steps or {}, run_steps, signals or {}, versions, children or {}, now)
-    event_log = [sim.event("RunStarted", {"name": d.name, "params": encode(params or {})})]
+    sim.branch = branch or ""
+    started = {"name": d.name, "params": encode(params or {})}
+    if branch:
+        started["branch"] = branch
+    event_log = [sim.event("RunStarted", started)]
     for _ in range(MAX_ROUNDS):
         r = _replay.replay(d, run_id, encode(params or {}), event_log)
         if r.nondeterministic or r.mismatch:
@@ -160,6 +166,7 @@ class _Server:
 
     def __init__(self, steps, run_steps, signals, data_versions, children, now):
         self.steps, self.run_steps, self.data_versions, self.children = steps, run_steps, data_versions, children
+        self.branch = ""  # the run's; set by run()
         self.signals = {k: list(v) if isinstance(v, list) else [v] for k, v in signals.items()}
         self.now = now
         self.step_calls: list[StepCall] = []
@@ -207,6 +214,7 @@ class _Server:
                                    "or run_steps=True")
             script = _model.step_def(name).fn
         payload: dict[str, Any] = {"seq": seq, "status": "completed"}
+        on_branch = _output._branch.set(self.branch)
         try:
             result = script(**args) if callable(script) and not isinstance(script, type) else script
             if isinstance(result, BaseException) or (isinstance(result, type) and issubclass(result, BaseException)):
@@ -214,6 +222,8 @@ class _Server:
         except Exception as e:  # noqa: BLE001 - the scripted step failed
             payload.update(status="failed", reason=type(e).__name__, message=str(e))
             return self.event("StepFinished", payload)
+        finally:
+            _output._branch.reset(on_branch)
         payload["result"] = encode(result)
         if "output" in body:
             payload["data_version"] = f"data_version-{seq}"

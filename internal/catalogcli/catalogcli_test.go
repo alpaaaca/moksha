@@ -125,7 +125,7 @@ func lines(s string) []string {
 func TestDatasets(t *testing.T) {
 	c := serve(t).c
 	var out bytes.Buffer
-	require.NoError(t, c.Datasets(ctx, &out, "default"))
+	require.NoError(t, c.Datasets(ctx, &out, "default", ""))
 	got := lines(out.String())
 	assert.Equal(t, "DATASET PARTITIONED BY PARTITIONS LATEST KEEP", got[0])
 	assert.Contains(t, got, "raw.orders day 2 2026-10-24 "+when(t0.Add(2*time.Hour))+" all")
@@ -230,7 +230,7 @@ func TestGC(t *testing.T) {
 	require.NoError(t, f.core.RegisterBuild(ctx, core.BuildRequest{ID: "b1",
 		Datasets: []core.DatasetSpec{{Name: "raw.orders", Versions: 1}}}))
 	out.Reset()
-	require.NoError(t, f.c.Datasets(ctx, &out, "default"))
+	require.NoError(t, f.c.Datasets(ctx, &out, "default", ""))
 	assert.Contains(t, lines(out.String()), "raw.orders day 2 2026-10-24 "+when(t0.Add(2*time.Hour))+" 1 version")
 
 	out.Reset()

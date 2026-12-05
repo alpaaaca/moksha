@@ -39,6 +39,19 @@ def staging() -> Path | None:
     return p
 
 
+# The running step's branch: "" for main.
+_branch: contextvars.ContextVar[str] = contextvars.ContextVar("moksha_branch", default="")
+
+
+def branch() -> str | None:
+    """The branch of the run whose step is running (pr-123), or None on main
+    and outside a worker. It isn't in the step's fingerprint: a step on a
+    branch is reused from main and the other way round, so a step that writes
+    outside moksha (a warehouse table, an API) uses this to write somewhere
+    else on a branch, or to skip the write."""
+    return _branch.get() or None
+
+
 def output() -> Output:
     """The running step's output. Only inside a step declared with output=."""
     o = _current.get()

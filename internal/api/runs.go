@@ -42,7 +42,7 @@ func (s *RunServer) StartRun(ctx context.Context, req *connect.Request[mokshav1.
 		return nil, err
 	}
 	res, err := s.core.StartRun(ctx, core.StartRunRequest{Tenant: m.Tenant, Name: m.Name, Queue: m.Queue, Trigger: m.Trigger,
-		Params: params, Reuse: m.Reuse})
+		Params: params, Reuse: m.Reuse, Branch: m.Branch})
 	if err != nil {
 		return nil, connectError(err)
 	}
@@ -92,7 +92,7 @@ func (s *RunServer) ListRuns(ctx context.Context, req *connect.Request[mokshav1.
 			fmt.Errorf("kind %q: want %q or %q", m.Kind, state.KindPipeline, state.KindLoop))
 	}
 	f := state.RunFilter{Tenant: m.Tenant, Name: m.Name, Statuses: m.Statuses,
-		ParentID: m.ParentId, BeforeID: m.BeforeId, Limit: limit, Kind: m.Kind}
+		ParentID: m.ParentId, BeforeID: m.BeforeId, Limit: limit, Kind: m.Kind, Branch: m.Branch}
 	if m.CreatedAfter != nil {
 		f.From = m.CreatedAfter.AsTime()
 	}
@@ -359,7 +359,7 @@ func runMessage(h state.Run) *mokshav1.Run {
 	out := &mokshav1.Run{
 		Id: h.ID, Tenant: h.Tenant, Name: h.Name, Status: h.Status, Reason: h.Reason, Message: h.Message,
 		ResultJson: string(h.Result), CreatedAt: timestamppb.New(h.CreatedAt),
-		ParentId: h.ParentID, ContinuedAs: h.ContinuedAs, Trigger: h.Trigger,
+		ParentId: h.ParentID, ContinuedAs: h.ContinuedAs, Trigger: h.Trigger, Branch: h.Branch,
 	}
 	if len(h.Params) > 0 {
 		if b, err := json.Marshal(h.Params); err == nil { // a JSON object read from the store
@@ -398,7 +398,7 @@ func (s *RunServer) PlanRuns(ctx context.Context, req *connect.Request[mokshav1.
 		if err != nil {
 			return nil, err
 		}
-		p, err := s.core.PlanRun(ctx, m.Tenant, m.Name, params, m.Reuse)
+		p, err := s.core.PlanRun(ctx, m.Tenant, m.Name, m.Branch, params, m.Reuse)
 		if err != nil {
 			return nil, connectError(err)
 		}

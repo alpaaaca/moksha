@@ -18,6 +18,7 @@ var (
 	dataVersionsStates    []string
 	dataVersionsAll       bool
 	dataVersionsLimit     int
+	catalogBranch         string
 )
 
 var datasetsCmd = &cobra.Command{
@@ -28,7 +29,7 @@ partitions have a saved version, and the newest one.`,
 	Args:         cobra.NoArgs,
 	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		return serverError(catalogcli.NewClient(apiServer).Datasets(cmd.Context(), os.Stdout, catalogTenant))
+		return serverError(catalogcli.NewClient(apiServer).Datasets(cmd.Context(), os.Stdout, catalogTenant, catalogBranch))
 	},
 }
 
@@ -41,11 +42,13 @@ versions themselves, newest first.
 
   moksha versions mart.daily_revenue
   moksha versions mart.daily_revenue --partition 2026-10-01
-  moksha versions raw.orders --state invalid`,
+  moksha versions raw.orders --state invalid
+  moksha versions mart.daily_revenue --branch pr-123`,
 	Args:         cobra.ExactArgs(1),
 	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		q := catalogcli.DataVersionsQuery{Tenant: catalogTenant, Dataset: args[0], States: dataVersionsStates, All: dataVersionsAll, Limit: dataVersionsLimit}
+		q := catalogcli.DataVersionsQuery{Tenant: catalogTenant, Dataset: args[0], States: dataVersionsStates, All: dataVersionsAll,
+			Limit: dataVersionsLimit, Branch: catalogBranch, BranchSet: cmd.Flags().Changed("branch")}
 		if cmd.Flags().Changed("partition") {
 			q.Partition = &dataVersionsPartition
 		}
@@ -162,6 +165,9 @@ func init() {
 		rootCmd.AddCommand(c)
 	}
 	dataVersionsCmd.Flags().StringVar(&dataVersionsPartition, "partition", "", "only this partition")
+	for _, c := range []*cobra.Command{datasetsCmd, dataVersionsCmd} {
+		c.Flags().StringVar(&catalogBranch, "branch", "", "as this branch sees it: its own versions, else main's (versions --all, --state, --partition: only those it built)")
+	}
 	dataVersionsCmd.Flags().StringSliceVar(&dataVersionsStates, "state", nil, "only versions in these states (committed, pending, invalid, expired)")
 	dataVersionsCmd.Flags().BoolVar(&dataVersionsAll, "all", false, "every version, not each partition's latest")
 	dataVersionsCmd.Flags().IntVar(&dataVersionsLimit, "limit", 50, "at most this many versions")

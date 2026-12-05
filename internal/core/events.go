@@ -27,6 +27,7 @@ type runStartedPayload struct {
 	Params  map[string]any `json:"params,omitempty"`
 	Parent  string         `json:"parent,omitempty"` // a child run: the run that started it
 	Reuse   string         `json:"reuse,omitempty"`  // "none": the run reuses no step
+	Branch  string         `json:"branch,omitempty"` // "" (left out) for main
 }
 
 type subscriptionSetPayload struct {

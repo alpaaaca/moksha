@@ -35,14 +35,17 @@ type RunPlan struct {
 // PlanRun plans a run of name with params, reusing as reuse says (""/auto
 // or none). It reads the store, not the loop's state, so it doesn't hold
 // the loop up.
-func (c *Core) PlanRun(ctx context.Context, tenant, name string, params map[string]any, reuse string) (RunPlan, error) {
+func (c *Core) PlanRun(ctx context.Context, tenant, name, branch string, params map[string]any, reuse string) (RunPlan, error) {
 	switch reuse {
 	case "", "auto", state.ReuseNone:
 	default:
 		return RunPlan{}, fmt.Errorf("%w: reuse %q: want auto or none", ErrInvalid, reuse)
 	}
+	if err := ValidBranch(branch); err != nil {
+		return RunPlan{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
 	st := c.cfg.Store
-	run, err := st.LatestRunWithParams(ctx, tenant, name, params)
+	run, err := st.LatestRunWithParams(ctx, tenant, name, branch, params)
 	if errors.Is(err, state.ErrNotFound) {
 		return RunPlan{}, nil
 	}

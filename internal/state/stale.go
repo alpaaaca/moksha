@@ -46,7 +46,7 @@ func (s *Store) StalePartitions(ctx context.Context, tenant, dataset string) ([]
 	for _, ds := range datasets {
 		after := ""
 		for {
-			parts, err := s.ListPartitions(ctx, tenant, ds, after, 1000)
+			parts, err := s.ListPartitions(ctx, tenant, ds, "", after, 1000) // main's
 			if err != nil {
 				return nil, err
 			}
@@ -77,7 +77,7 @@ func (s *Store) staleness(ctx context.Context, p DataVersion) (Stale, error) {
 		return st, err
 	}
 	for _, in := range inputs {
-		latest, err := s.LatestDataVersion(ctx, in.Tenant, in.Dataset, in.Partition)
+		latest, err := s.LatestDataVersion(ctx, in.Tenant, in.Dataset, in.Partition, "")
 		switch {
 		case errors.Is(err, ErrNotFound):
 			continue // nothing readable there now: nothing newer to build from

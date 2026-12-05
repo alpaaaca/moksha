@@ -324,6 +324,7 @@ var errUnreadable = errors.New("can't be read")
 // output) and result of the step that ran with the same fingerprint.
 type memoMatch struct {
 	dataVersion string
+	branch      string // the branch that built dataVersion
 	runID       string
 	seq         int
 	result      json.RawMessage
@@ -404,7 +405,7 @@ func (c *Core) memoize(l *stepState, inputs []state.DataVersion) *memoMatch {
 			return nil
 		}
 	}
-	l.rec.RunReason = c.rerunReason(h.rec.Tenant, fpi, l.memo.ttl)
+	l.rec.RunReason = c.rerunReason(h.rec.Tenant, h.rec.Branch, fpi, l.memo.ttl)
 	return nil
 }
 
@@ -449,7 +450,7 @@ func (c *Core) lookupMemo(tenant string, l *stepState, since time.Time) (memoMat
 			if err := c.checkReadable(p); err != nil {
 				return memoMatch{}, err
 			}
-			m.dataVersion = p.ID
+			m.dataVersion, m.branch = p.ID, p.Branch
 		case err == nil:
 			return memoMatch{}, fmt.Errorf("%w: data version %s is %s", errUnreadable, p.ID, p.State)
 		case !errors.Is(err, state.ErrNotFound):
@@ -464,7 +465,7 @@ func (c *Core) lookupMemo(tenant string, l *stepState, since time.Time) (memoMat
 	if err := c.checkReadable(p); err != nil {
 		return memoMatch{}, err
 	}
-	m := memoMatch{dataVersion: p.ID, runID: p.RunID, seq: p.StepSeq}
+	m := memoMatch{dataVersion: p.ID, branch: p.Branch, runID: p.RunID, seq: p.StepSeq}
 	if orig, err := c.cfg.Store.GetStep(c.ctx, p.RunID, p.StepSeq); err == nil {
 		m.result = orig.Result
 	}
@@ -477,9 +478,10 @@ const recentRunsCompared = 50
 
 // rerunReason compares a step that has to run with an earlier run: whatever
 // built the latest data version of its output partition or, for a step without an
-// output, its latest run with the same arguments.
-func (c *Core) rerunReason(tenant string, fpi fingerprintInputs, ttl time.Duration) string {
-	old, ok := c.previousRun(tenant, fpi)
+// output, its latest run with the same arguments. The latest data version is the
+// run's branch's (main's where the branch has none).
+func (c *Core) rerunReason(tenant, branch string, fpi fingerprintInputs, ttl time.Duration) string {
+	old, ok := c.previousRun(tenant, branch, fpi)
 	if !ok {
 		return "no previous run"
 	}
@@ -507,7 +509,7 @@ func (c *Core) rerunReason(tenant string, fpi fingerprintInputs, ttl time.Durati
 
 // previousRun returns what went into the fingerprint of the run fpi is
 // compared with; see rerunReason.
-func (c *Core) previousRun(tenant string, fpi fingerprintInputs) (fingerprintInputs, bool) {
+func (c *Core) previousRun(tenant, branch string, fpi fingerprintInputs) (fingerprintInputs, bool) {
 	var steps []state.Step
 	if fpi.Dataset == "" {
 		runs, err := c.cfg.Store.RecentStepRuns(c.ctx, tenant, fpi.Step, recentRunsCompared)
@@ -516,7 +518,7 @@ func (c *Core) previousRun(tenant string, fpi fingerprintInputs) (fingerprintInp
 		}
 		steps = runs
 	} else {
-		prev, err := c.cfg.Store.LatestDataVersion(c.ctx, tenant, fpi.Dataset, fpi.Partition)
+		prev, err := c.cfg.Store.LatestDataVersion(c.ctx, tenant, fpi.Dataset, fpi.Partition, branch)
 		if err != nil {
 			return fingerprintInputs{}, false
 		}

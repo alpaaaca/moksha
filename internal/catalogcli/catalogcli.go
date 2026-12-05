@@ -34,8 +34,8 @@ func NewClient(server string) *Client {
 const maxPartitions = 1000
 
 // Datasets writes every dataset of tenant with how many partitions it has
-// and its newest partition.
-func (c *Client) Datasets(ctx context.Context, w io.Writer, tenant string) error {
+// and its newest partition, as branch sees them ("" for main).
+func (c *Client) Datasets(ctx context.Context, w io.Writer, tenant, branch string) error {
 	res, err := c.catalog.ListDatasets(ctx, connect.NewRequest(&mokshav1.ListDatasetsRequest{Tenant: tenant}))
 	if err != nil {
 		return err
@@ -48,7 +48,7 @@ func (c *Client) Datasets(ctx context.Context, w io.Writer, tenant string) error
 	fmt.Fprintln(tw, "DATASET\tPARTITIONED BY\tPARTITIONS\tLATEST\tKEEP")
 	for _, d := range res.Msg.Datasets {
 		parts, err := c.catalog.ListPartitions(ctx, connect.NewRequest(&mokshav1.ListPartitionsRequest{
-			Tenant: d.Tenant, Dataset: d.Name, Limit: maxPartitions}))
+			Tenant: d.Tenant, Dataset: d.Name, Limit: maxPartitions, Branch: branch}))
 		if err != nil {
 			return err
 		}
@@ -120,6 +120,10 @@ type DataVersionsQuery struct {
 	States    []string // only these states
 	All       bool     // every data version, not each partition's latest
 	Limit     int
+	// Branch: partitions' latest as this branch sees them ("" main); for
+	// lists of data versions, only those built on it when BranchSet.
+	Branch    string
+	BranchSet bool
 }
 
 // DataVersions writes a dataset's partitions with their latest data versions or, for
@@ -128,7 +132,7 @@ func (c *Client) DataVersions(ctx context.Context, w io.Writer, q DataVersionsQu
 	tw := tabwriter.NewWriter(w, 0, 0, 3, ' ', 0)
 	if q.Partition == nil && !q.All && len(q.States) == 0 {
 		res, err := c.catalog.ListPartitions(ctx, connect.NewRequest(&mokshav1.ListPartitionsRequest{
-			Tenant: q.Tenant, Dataset: q.Dataset, Limit: maxPartitions}))
+			Tenant: q.Tenant, Dataset: q.Dataset, Limit: maxPartitions, Branch: q.Branch}))
 		if err != nil {
 			return err
 		}
@@ -136,15 +140,27 @@ func (c *Client) DataVersions(ctx context.Context, w io.Writer, q DataVersionsQu
 			_, err := fmt.Fprintf(w, "%s has no saved versions\n", q.Dataset)
 			return err
 		}
-		fmt.Fprintln(tw, "PARTITION\tLATEST VERSION\tSAVED\tVERSIONS")
+		if q.Branch == "" {
+			fmt.Fprintln(tw, "PARTITION\tLATEST VERSION\tSAVED\tVERSIONS")
+		} else {
+			fmt.Fprintln(tw, "PARTITION\tLATEST VERSION\tSAVED\tVERSIONS\tFROM")
+		}
 		for _, p := range res.Msg.Partitions {
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%d\n", describePartition(p.Partition), p.Latest.Id,
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%d", describePartition(p.Partition), p.Latest.Id,
 				when(p.Latest.CommittedAt.AsTime()), p.DataVersions)
+			if q.Branch != "" {
+				fmt.Fprintf(tw, "\t%s", branchName(p.Latest.Branch))
+			}
+			fmt.Fprintln(tw)
 		}
 		return tw.Flush()
 	}
-	res, err := c.catalog.ListDataVersions(ctx, connect.NewRequest(&mokshav1.ListDataVersionsRequest{
-		Tenant: q.Tenant, Dataset: q.Dataset, Partition: q.Partition, States: q.States, Limit: int32(q.Limit)}))
+	req := &mokshav1.ListDataVersionsRequest{
+		Tenant: q.Tenant, Dataset: q.Dataset, Partition: q.Partition, States: q.States, Limit: int32(q.Limit)}
+	if q.BranchSet {
+		req.Branch = &q.Branch
+	}
+	res, err := c.catalog.ListDataVersions(ctx, connect.NewRequest(req))
 	if err != nil {
 		return err
 	}
@@ -152,7 +168,12 @@ func (c *Client) DataVersions(ctx context.Context, w io.Writer, q DataVersionsQu
 		_, err := fmt.Fprintln(w, "no versions match")
 		return err
 	}
-	fmt.Fprintln(tw, "VERSION\tPARTITION\tSTATE\tSAVED\tWRITTEN BY RUN")
+	branches := slices.ContainsFunc(res.Msg.DataVersions, func(p *mokshav1.DataVersion) bool { return p.Branch != "" })
+	if branches {
+		fmt.Fprintln(tw, "VERSION\tPARTITION\tSTATE\tSAVED\tWRITTEN BY RUN\tBRANCH")
+	} else {
+		fmt.Fprintln(tw, "VERSION\tPARTITION\tSTATE\tSAVED\tWRITTEN BY RUN")
+	}
 	for _, p := range res.Msg.DataVersions {
 		committed := "-"
 		if p.CommittedAt != nil {
@@ -162,9 +183,21 @@ func (c *Client) DataVersions(ctx context.Context, w io.Writer, q DataVersionsQu
 		if p.Reason != "" {
 			state += " (" + p.Reason + ")"
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", p.Id, describePartition(p.Partition), state, committed, p.RunId)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s", p.Id, describePartition(p.Partition), state, committed, p.RunId)
+		if branches {
+			fmt.Fprintf(tw, "\t%s", branchName(p.Branch))
+		}
+		fmt.Fprintln(tw)
 	}
 	return tw.Flush()
+}
+
+// branchName is how a branch is shown: main for "".
+func branchName(b string) string {
+	if b == "" {
+		return "main"
+	}
+	return b
 }
 
 // DataVersion writes one data version, its files and its lineage as two trees.

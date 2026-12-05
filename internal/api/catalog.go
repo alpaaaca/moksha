@@ -106,7 +106,10 @@ func (s *CatalogServer) ListPartitions(ctx context.Context, req *connect.Request
 	if err := checkLimit(m.Limit); err != nil {
 		return nil, err
 	}
-	parts, err := s.store.ListPartitions(ctx, tenantOr(m.Tenant), m.Dataset, m.After, int(m.Limit))
+	if err := core.ValidBranch(m.Branch); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	parts, err := s.store.ListPartitions(ctx, tenantOr(m.Tenant), m.Dataset, m.Branch, m.After, int(m.Limit))
 	if err != nil {
 		return nil, connectError(err)
 	}
@@ -124,7 +127,7 @@ func (s *CatalogServer) ListDataVersions(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 	ps, err := s.store.ListDataVersions(ctx, state.DataVersionFilter{Tenant: tenantOr(m.Tenant), Dataset: m.Dataset,
-		Partition: m.Partition, States: m.States, BeforeID: m.BeforeId, Limit: int(m.Limit)})
+		Partition: m.Partition, States: m.States, BeforeID: m.BeforeId, Limit: int(m.Limit), Branch: m.Branch})
 	if err != nil {
 		return nil, connectError(err)
 	}
@@ -214,7 +217,7 @@ func dataVersionMessage(p state.DataVersion) *mokshav1.DataVersion {
 	out := &mokshav1.DataVersion{
 		Id: p.ID, Tenant: p.Tenant, Dataset: p.Dataset, Partition: p.Partition, Location: p.Location,
 		ContentHash: p.ContentHash, Fingerprint: p.Fingerprint, RunId: p.RunID, StepSeq: int32(p.StepSeq),
-		State: p.State, Reason: p.Reason, CreatedAt: timestamppb.New(p.CreatedAt),
+		State: p.State, Reason: p.Reason, CreatedAt: timestamppb.New(p.CreatedAt), Branch: p.Branch,
 	}
 	if len(p.Stats) > 0 {
 		b, _ := json.Marshal(p.Stats)

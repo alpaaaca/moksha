@@ -246,6 +246,24 @@ def feed_latest(ctx):
     return p.meta["data_versions"] if p else None
 
 
+@mk.step(output=mk.Dataset("branchy.notes"), reuse=True)
+def branch_note(text: str) -> str:
+    (mk.output().path / "note.txt").write_text(text)
+    return mk.branch() or "main"
+
+
+@mk.pipeline
+def branch_write(ctx, text: str):
+    note = ctx.step(branch_note, text)
+    return {"ctx": ctx.branch, "step": note.result, "id": note.id}
+
+
+@mk.pipeline
+def branch_read(ctx):
+    p = ctx.latest_version("branchy.notes")
+    return p.id if p else None
+
+
 @mk.step
 def m4_quality(day: str) -> dict:
     return {"failed": True, "day": day}

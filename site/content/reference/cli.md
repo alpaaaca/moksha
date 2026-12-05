@@ -66,6 +66,7 @@ Start one run and print its ID.
 | `--wait` | Wait for the run to end (following `continue_as_new`), print what each step did, exit non-zero unless it completed |
 | `--reuse auto\|none` | `none`: every step runs, whatever `reuse=` says |
 | `--queue` | Queue its pipeline code runs from |
+| `--branch` | The [branch](../concepts/branches.md) to run on (`pr-123`); default main |
 
 ## moksha replay
 
@@ -96,7 +97,8 @@ then subscribed ones (datasets, batching, versions waiting).
 ## moksha datasets
 
 List the catalog's datasets: partitioning, how many partitions have a
-version, the newest.
+version, the newest. `--branch`: as that [branch](../concepts/branches.md)
+sees them, its own versions, else main's.
 
 ## moksha versions
 
@@ -108,7 +110,10 @@ moksha versions raw.orders --state invalid
 
 A dataset's partitions with their latest version, or with `--partition`,
 `--state` (`committed`, `pending`, `invalid`, `expired`) or `--all`, the
-versions themselves, newest first (`--limit`, default 50).
+versions themselves, newest first (`--limit`, default 50). `--branch`:
+partitions' latest as that [branch](../concepts/branches.md) sees them
+(FROM says when it is main's); with the other flags, only the versions
+the branch built.
 
 ## moksha data
 

@@ -170,6 +170,26 @@ def test_subscription_starts_a_run_with_new_data_versions(client):
     assert feed["datasets"] == ["feed.orders"] and not feed.get("waiting")
 
 
+def test_branches(client):
+    def run(name, params=None, branch=""):
+        h = wait(client, client.start_run(name, params, branch=branch))
+        assert h.get("branch", "") == branch
+        return json.loads(h["resultJson"])
+
+    on_main = run("branch_write", {"text": "a"})
+    assert on_main["ctx"] is None and on_main["step"] == "main"
+    assert run("branch_read", branch="pr-x") == on_main["id"], "a branch sees main's"
+
+    on_branch = run("branch_write", {"text": "b"}, branch="pr-x")
+    assert on_branch["ctx"] == on_branch["step"] == "pr-x"
+    assert run("branch_read", branch="pr-x") == on_branch["id"]
+    assert run("branch_read") == on_main["id"], "main doesn't see the branch's"
+
+    merged = run("branch_write", {"text": "b"})
+    assert merged["id"] == on_branch["id"] and merged["step"] == "pr-x", "reused, not run again"
+    assert run("branch_read") == on_branch["id"], "main's from now on"
+
+
 def test_retention_expires_old_versions(client):
     ids = [json.loads(wait(client, client.start_run("keep_producer", {"n": n}))["resultJson"]) for n in (1, 2, 3)]
     datasets = {d["name"]: d for d in client.call("CatalogService", "ListDatasets", {})["datasets"]}

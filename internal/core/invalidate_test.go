@@ -67,7 +67,7 @@ func TestInvalidationMarksDownstreamAndForcesARerun(t *testing.T) {
 	assert.Equal(t, []string{"transform", "report"}, ran)
 	assert.Equal(t, "reused", h.reasons(second)["extract"])
 	assert.Equal(t, "earlier data version invalidated", h.reasons(second)["transform"], "the rerun says why")
-	latest, err := h.store.LatestDataVersion(h.ctx, "t", "mart", "")
+	latest, err := h.store.LatestDataVersion(h.ctx, "t", "mart", "", "")
 	require.NoError(t, err)
 	assert.Equal(t, dataVersionOf(t, h, second, "mart").ID, latest.ID)
 
@@ -93,7 +93,7 @@ func TestInvalidatingADataVersionBeingPromoted(t *testing.T) {
 	got := h.dataVersions(id)[0]
 	assert.Equal(t, state.DataVersionInvalid, got.State, "the promote didn't make it committed")
 	assert.Equal(t, "wrong source", got.Reason)
-	_, err = h.store.LatestDataVersion(h.ctx, "t", "raw", "")
+	_, err = h.store.LatestDataVersion(h.ctx, "t", "raw", "", "")
 	assert.ErrorIs(t, err, state.ErrNotFound)
 }
 

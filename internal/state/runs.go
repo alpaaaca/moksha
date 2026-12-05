@@ -90,6 +90,9 @@ type Run struct {
 	// Reuse: "" (steps with reuse= are reused) or ReuseNone (every step
 	// runs, and records its result for later runs).
 	Reuse string
+	// Branch: "" for main, else the branch the run is on; the data versions
+	// it builds are on it too.
+	Branch string
 }
 
 // ReuseNone is a run's Reuse when it reuses nothing.
@@ -168,15 +171,16 @@ func (t *Tx) PutRun(v Run) error {
 	}
 	return t.exec(`
 		INSERT INTO runs (id, tenant, name, queue, trigger, params_json, commands, build_id, status,
-			reason, message, result_json, created_at, finished_at, parent_id, parent_seq, parent_waits, continued_as, reuse)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			reason, message, result_json, created_at, finished_at, parent_id, parent_seq, parent_waits, continued_as, reuse,
+			branch)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET
 			commands = excluded.commands, build_id = excluded.build_id, status = excluded.status,
 			reason = excluded.reason, message = excluded.message, result_json = excluded.result_json,
 			finished_at = excluded.finished_at, continued_as = excluded.continued_as`,
 		v.ID, v.Tenant, v.Name, v.Queue, v.Trigger, params, v.Commands, v.BuildID, v.Status,
 		v.Reason, v.Message, string(v.Result), formatTime(v.CreatedAt), formatTimePtr(v.FinishedAt),
-		v.ParentID, v.ParentSeq, v.ParentWaits, v.ContinuedAs, v.Reuse)
+		v.ParentID, v.ParentSeq, v.ParentWaits, v.ContinuedAs, v.Reuse, v.Branch)
 }
 
 func (t *Tx) PutRunTask(v RunTask) error {
@@ -300,6 +304,8 @@ type RunFilter struct {
 	Kind     string // KindPipeline or KindLoop; empty: both
 	// Only runs created at or after From and before To; zero: no bound.
 	From, To time.Time
+	// Only runs on this branch; nil: any (a pointer to "" is main).
+	Branch *string
 }
 
 // ListRuns returns runs newest first.
@@ -310,6 +316,9 @@ func (s *Store) ListRuns(ctx context.Context, f RunFilter) ([]Run, error) {
 	)
 	if f.Tenant != "" {
 		where, args = append(where, "tenant = ?"), append(args, f.Tenant)
+	}
+	if f.Branch != nil {
+		where, args = append(where, "branch = ?"), append(args, *f.Branch)
 	}
 	if f.Name != "" {
 		where, args = append(where, "name = ?"), append(args, f.Name)
@@ -479,7 +488,8 @@ func (s *Store) ListTimers(ctx context.Context, runID string) ([]Timer, error) {
 }
 
 const runColumns = `id, tenant, name, queue, trigger, params_json, commands, build_id, status,
-	reason, message, result_json, created_at, finished_at, parent_id, parent_seq, parent_waits, continued_as, reuse`
+	reason, message, result_json, created_at, finished_at, parent_id, parent_seq, parent_waits, continued_as, reuse,
+	branch`
 
 func scanRun(sc interface{ Scan(...any) error }) (Run, error) {
 	var (
@@ -490,7 +500,7 @@ func scanRun(sc interface{ Scan(...any) error }) (Run, error) {
 	)
 	if err = sc.Scan(&v.ID, &v.Tenant, &v.Name, &v.Queue, &v.Trigger, &params, &v.Commands, &v.BuildID,
 		&v.Status, &v.Reason, &v.Message, &result, &created, &finished,
-		&v.ParentID, &v.ParentSeq, &v.ParentWaits, &v.ContinuedAs, &v.Reuse); err != nil {
+		&v.ParentID, &v.ParentSeq, &v.ParentWaits, &v.ContinuedAs, &v.Reuse, &v.Branch); err != nil {
 		return v, err
 	}
 	v.Result = rawOrNil(result)

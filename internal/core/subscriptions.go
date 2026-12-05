@@ -14,7 +14,8 @@ import (
 // whose new data versions start it; the newest build that defines a pipeline decides
 // (or, declaring none, removes it), as for schedules. When a data version is
 // committed to one of those datasets, it joins a batch for the run in the
-// data version's tenant (recorded, so a new leader keeps it). The run starts with
+// data version's tenant and branch (recorded, so a new leader keeps it); the
+// run starts on that branch. The run starts with
 // the batch, as the param {"versions": [data version refs]}, once no new data version has
 // come for Debounce, once MaxBatch data versions wait, or once the first one has
 // waited MaxWait, whichever is first; the batch is cleared in the same
@@ -85,15 +86,18 @@ func validateSubscriptions(runs []string, specs []SubscriptionSpec) ([]Subscript
 
 type subscriptionState struct {
 	rec     state.Subscription
-	batches map[string]*pendingBatch // by tenant
+	batches map[batchKey]*pendingBatch
 }
+
+// batchKey is where a batch's data versions are, and so where its run starts.
+type batchKey struct{ tenant, branch string }
 
 func (s *subscriptionState) spec() SubscriptionSpec {
 	return SubscriptionSpec{Pipeline: s.rec.Pipeline, Datasets: s.rec.Datasets, Debounce: s.rec.Debounce, MaxWait: s.rec.MaxWait, MaxBatch: s.rec.MaxBatch}
 }
 
 // pendingBatch is the data versions waiting to start a subscription's run in
-// one tenant.
+// one tenant and branch.
 type pendingBatch struct {
 	dataVersions []pendingDataVersion
 	first, last  time.Time
@@ -118,7 +122,7 @@ func (c *Core) applySubscriptions(build string, runs []string, specs []Subscript
 		case ok && cur != nil && cur.spec().equal(spec):
 		case ok:
 			now := c.now()
-			s := &subscriptionState{batches: map[string]*pendingBatch{}, rec: state.Subscription{
+			s := &subscriptionState{batches: map[batchKey]*pendingBatch{}, rec: state.Subscription{
 				Pipeline: run, Datasets: spec.Datasets, Debounce: spec.Debounce, MaxWait: spec.MaxWait, MaxBatch: spec.MaxBatch,
 				BuildID: build, CreatedAt: now, UpdatedAt: now}}
 			if cur != nil { // waiting data versions stay; the new timing applies to them
@@ -129,8 +133,8 @@ func (c *Core) applySubscriptions(build string, runs []string, specs []Subscript
 			c.b.catalog = append(c.b.catalog, func(tx *state.Tx) error { return tx.PutSubscription(rec) })
 			c.emit(state.EventSubscriptionSet, "", subscriptionSetPayload{Pipeline: run, Datasets: spec.Datasets,
 				Debounce: spec.Debounce, MaxWait: spec.MaxWait, MaxBatch: spec.MaxBatch, Build: build})
-			for tenant := range s.batches {
-				c.armBatch(s, tenant)
+			for _, k := range slices.SortedFunc(maps.Keys(s.batches), compareBatchKeys) {
+				c.armBatch(s, k)
 			}
 		case cur != nil:
 			for _, b := range cur.batches {
@@ -151,15 +155,21 @@ func (c *Core) dataVersionCommitted(rec state.DataVersion, producer string) {
 		if run == producer || !slices.Contains(s.rec.Datasets, rec.Dataset) {
 			continue
 		}
-		c.addToBatch(s, rec.Tenant, pendingDataVersion{ID: rec.ID, Dataset: rec.Dataset, Partition: rec.Partition}, c.now(), true)
+		c.addToBatch(s, batchKey{rec.Tenant, rec.Branch},
+			pendingDataVersion{ID: rec.ID, Dataset: rec.Dataset, Partition: rec.Partition}, c.now(), true)
 	}
 }
 
-func (c *Core) addToBatch(s *subscriptionState, tenant string, p pendingDataVersion, at time.Time, record bool) {
-	b := s.batches[tenant]
+func compareBatchKeys(a, b batchKey) int {
+	return strings.Compare(a.tenant+"\x00"+a.branch, b.tenant+"\x00"+b.branch)
+}
+
+func (c *Core) addToBatch(s *subscriptionState, k batchKey, p pendingDataVersion, at time.Time, record bool) {
+	tenant := k.tenant
+	b := s.batches[k]
 	if b == nil {
 		b = &pendingBatch{first: at}
-		s.batches[tenant] = b
+		s.batches[k] = b
 	}
 	b.dataVersions = append(b.dataVersions, p)
 	b.last = at
@@ -167,28 +177,29 @@ func (c *Core) addToBatch(s *subscriptionState, tenant string, p pendingDataVers
 		row := state.SubscriptionDataVersion{Pipeline: s.rec.Pipeline, Tenant: tenant, DataVersionID: p.ID, AddedAt: at}
 		c.b.catalog = append(c.b.catalog, func(tx *state.Tx) error { return tx.AddSubscriptionDataVersion(row) })
 	}
-	c.armBatch(s, tenant)
+	c.armBatch(s, k)
 }
 
 // armBatch sets the batch's timer: quiet for Debounce, or MaxWait since
 // its first data version, or at once when it is full.
-func (c *Core) armBatch(s *subscriptionState, tenant string) {
-	b := s.batches[tenant]
+func (c *Core) armBatch(s *subscriptionState, k batchKey) {
+	b := s.batches[k]
 	b.timer.stop()
 	due := b.last.Add(s.rec.Debounce)
 	if limit := b.first.Add(s.rec.MaxWait); limit.Before(due) {
 		due = limit
 	}
 	if len(b.dataVersions) >= s.rec.MaxBatch {
-		c.startBatch(s, tenant, b)
+		c.startBatch(s, k, b)
 		return
 	}
-	b.timer = c.after(max(due.Sub(c.now()), 0), func(c *Core) { c.startBatch(s, tenant, b) })
+	b.timer = c.after(max(due.Sub(c.now()), 0), func(c *Core) { c.startBatch(s, k, b) })
 }
 
 // startBatch starts the subscription's run with the batch and clears it.
-func (c *Core) startBatch(s *subscriptionState, tenant string, b *pendingBatch) {
-	if c.subscriptions[s.rec.Pipeline] != s || s.batches[tenant] != b {
+func (c *Core) startBatch(s *subscriptionState, k batchKey, b *pendingBatch) {
+	tenant := k.tenant
+	if c.subscriptions[s.rec.Pipeline] != s || s.batches[k] != b {
 		return // replaced, removed or started meanwhile
 	}
 	batch := b.dataVersions
@@ -202,7 +213,7 @@ func (c *Core) startBatch(s *subscriptionState, tenant string, b *pendingBatch) 
 		ids[i] = p.ID
 	}
 	res, err := c.startRun(StartRunRequest{Tenant: tenant, Name: s.rec.Pipeline, Trigger: "subscription",
-		Params: map[string]any{"versions": refs}})
+		Params: map[string]any{"versions": refs}, Branch: k.branch})
 	payload := subscriptionStartedPayload{Pipeline: s.rec.Pipeline, DataVersions: ids, RunID: res.RunID}
 	if err != nil {
 		payload.Error = err.Error()
@@ -210,12 +221,16 @@ func (c *Core) startBatch(s *subscriptionState, tenant string, b *pendingBatch) 
 	c.emit(state.EventSubscriptionStarted, tenant, payload)
 
 	run := s.rec.Pipeline
-	c.b.catalog = append(c.b.catalog, func(tx *state.Tx) error { return tx.ClearSubscriptionDataVersions(run, tenant) })
-	delete(s.batches, tenant)
+	all := make([]string, len(b.dataVersions))
+	for i, p := range b.dataVersions {
+		all[i] = p.ID
+	}
+	c.b.catalog = append(c.b.catalog, func(tx *state.Tx) error { return tx.ClearSubscriptionDataVersions(run, tenant, all) })
+	delete(s.batches, k)
 	// What didn't fit in this batch starts the next one.
 	now := c.now()
 	for _, p := range b.dataVersions[len(batch):] {
-		c.addToBatch(s, tenant, p, now, true)
+		c.addToBatch(s, k, p, now, true)
 	}
 }
 
@@ -224,7 +239,7 @@ func (c *Core) startBatch(s *subscriptionState, tenant string, b *pendingBatch) 
 // their data versions came.
 func (c *Core) restoreSubscriptions(subs []state.Subscription, waiting []state.SubscriptionDataVersion) error {
 	for _, rec := range subs {
-		c.subscriptions[rec.Pipeline] = &subscriptionState{rec: rec, batches: map[string]*pendingBatch{}}
+		c.subscriptions[rec.Pipeline] = &subscriptionState{rec: rec, batches: map[batchKey]*pendingBatch{}}
 	}
 	for _, w := range waiting {
 		s := c.subscriptions[w.Pipeline]
@@ -235,7 +250,8 @@ func (c *Core) restoreSubscriptions(subs []state.Subscription, waiting []state.S
 		if err != nil {
 			return fmt.Errorf("subscription %s: data version %s: %w", w.Pipeline, w.DataVersionID, err)
 		}
-		c.addToBatch(s, w.Tenant, pendingDataVersion{ID: p.ID, Dataset: p.Dataset, Partition: p.Partition}, w.AddedAt, false)
+		c.addToBatch(s, batchKey{w.Tenant, p.Branch}, pendingDataVersion{ID: p.ID, Dataset: p.Dataset, Partition: p.Partition},
+			w.AddedAt, false)
 	}
 	return nil
 }

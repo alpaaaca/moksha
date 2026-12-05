@@ -19,7 +19,7 @@ func TestPlanSaysWhatTheLatestEarlierRunsStepsWouldDo(t *testing.T) {
 	day := map[string]any{"day": "2026-10-24"} // what the harness's runs take
 	plan := func(params map[string]any, reuse string) RunPlan {
 		t.Helper()
-		p, err := h.core.PlanRun(h.ctx, "t", "pipeline", params, reuse)
+		p, err := h.core.PlanRun(h.ctx, "t", "pipeline", "", params, reuse)
 		require.NoError(t, err)
 		return p
 	}
@@ -54,7 +54,7 @@ func TestPlanSaysWhatTheLatestEarlierRunsStepsWouldDo(t *testing.T) {
 	none := got(plan(day, state.ReuseNone))
 	assert.Equal(t, want{false, "the run would be started with --reuse=none"}, none["transform"])
 
-	_, err := h.core.PlanRun(h.ctx, "t", "pipeline", day, "maybe")
+	_, err := h.core.PlanRun(h.ctx, "t", "pipeline", "", day, "maybe")
 	assert.ErrorIs(t, err, ErrInvalid)
 
 	// The current code is the deployed build's, not the newest registered:

@@ -49,6 +49,7 @@ type DataVersion struct {
 	Meta        map[string]any
 	RunID       string // producer
 	StepSeq     int
+	Branch      string // the producer's branch; "" for main
 	State       string
 	Reason      string
 	CreatedAt   time.Time
@@ -84,14 +85,14 @@ func (t *Tx) PutDataVersion(v DataVersion) error {
 	}
 	return t.exec(`
 		INSERT INTO data_versions (id, tenant, dataset, partition, location, content_hash, fingerprint,
-			stats_json, meta_json, run_id, step_seq, state, reason, created_at, committed_at, retired_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			stats_json, meta_json, run_id, step_seq, state, reason, created_at, committed_at, retired_at, branch)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET
 			state = excluded.state, reason = excluded.reason,
 			committed_at = excluded.committed_at, retired_at = excluded.retired_at`,
 		v.ID, v.Tenant, v.Dataset, v.Partition, v.Location, v.ContentHash, v.Fingerprint,
 		stats, meta, v.RunID, v.StepSeq, v.State, v.Reason, formatTime(v.CreatedAt),
-		formatTimePtr(v.CommittedAt), formatTimePtr(v.RetiredAt))
+		formatTimePtr(v.CommittedAt), formatTimePtr(v.RetiredAt), v.Branch)
 }
 
 // PutDataVersionInput records a lineage edge. Edges never change, so writing one
@@ -136,11 +137,11 @@ func (s *Store) GetDataVersion(ctx context.Context, id string) (DataVersion, err
 // LatestDataVersion returns the most recently committed data version of a dataset
 // partition ("" for unpartitioned datasets). Pending, invalid and expired
 // data versions are never the latest. ErrNotFound if there is none.
-func (s *Store) LatestDataVersion(ctx context.Context, tenant, dataset, partition string) (DataVersion, error) {
-	v, err := scanDataVersion(s.r.QueryRowContext(ctx, `
-		SELECT `+dataVersionColumns+` FROM data_versions
-		WHERE tenant = ? AND dataset = ? AND partition = ? AND state = 'committed'
-		ORDER BY committed_at DESC, id DESC LIMIT 1`, tenant, dataset, partition))
+func (s *Store) LatestDataVersion(ctx context.Context, tenant, dataset, partition, branch string) (DataVersion, error) {
+	v, err := scanDataVersion(s.r.QueryRowContext(ctx, visible+`
+		SELECT `+dataVersionColumns+` FROM visible
+		WHERE tenant = ? AND dataset = ? AND partition = ?
+		ORDER BY rank, at DESC, reuse DESC, id DESC LIMIT 1`, branch, branch, tenant, dataset, partition))
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, ErrNotFound
 	}
@@ -194,6 +195,7 @@ type DataVersionFilter struct {
 	Dataset   string
 	Partition *string // nil: every partition
 	RunID     string  // data versions produced by this run
+	Branch    *string // built on this branch ("" is main); nil: any
 	States    []string
 	BeforeID  string // pages backwards: only IDs (ULIDs) lower than this
 	Limit     int    // default 50
@@ -213,6 +215,9 @@ func (s *Store) ListDataVersions(ctx context.Context, f DataVersionFilter) ([]Da
 	}
 	if f.RunID != "" {
 		where, args = append(where, "run_id = ?"), append(args, f.RunID)
+	}
+	if f.Branch != nil {
+		where, args = append(where, "branch = ?"), append(args, *f.Branch)
 	}
 	if f.Partition != nil {
 		where, args = append(where, "partition = ?"), append(args, *f.Partition)
@@ -250,7 +255,7 @@ type Partition struct {
 // ListPartitions returns a dataset's partitions that have a committed
 // data version, in partition order, at most limit (default 100) starting after
 // the partition `after`.
-func (s *Store) ListPartitions(ctx context.Context, tenant, dataset, after string, limit int) ([]Partition, error) {
+func (s *Store) ListPartitions(ctx context.Context, tenant, dataset, branch, after string, limit int) ([]Partition, error) {
 	if limit <= 0 {
 		limit = 100
 	}
@@ -260,11 +265,33 @@ func (s *Store) ListPartitions(ctx context.Context, tenant, dataset, after strin
 		v.Latest, err = scanDataVersion(withExtra{sc, []any{&v.DataVersions}})
 		v.Partition = v.Latest.Partition
 		return v, err
-	}, `SELECT `+dataVersionColumns+`, n FROM (
-			SELECT *, ROW_NUMBER() OVER w AS rn, COUNT(*) OVER (PARTITION BY partition) AS n
-			FROM data_versions WHERE tenant = ? AND dataset = ? AND state = 'committed' AND (? = '' OR partition > ?)
-			WINDOW w AS (PARTITION BY partition ORDER BY committed_at DESC, id DESC))
-		WHERE rn = 1 ORDER BY partition LIMIT ?`, tenant, dataset, after, after, limit)
+	}, visible+`SELECT `+dataVersionColumns+`, n FROM (
+			SELECT *, ROW_NUMBER() OVER w AS rn, COUNT(*) OVER (PARTITION BY partition, rank) AS n
+			FROM visible WHERE tenant = ? AND dataset = ? AND (? = '' OR partition > ?)
+			WINDOW w AS (PARTITION BY partition ORDER BY rank, at DESC, reuse DESC, id DESC))
+		WHERE rn = 1 ORDER BY partition LIMIT ?`, branch, branch, tenant, dataset, after, after, limit)
+}
+
+// visible is the committed data versions a branch sees, the branch given
+// twice as its first two arguments: those it built or reused from another
+// branch (rank 0), else for a branch other than main, main's (rank 1); at is
+// when each became the branch's, and a reuse (reuse 1) at the same time as a
+// build came after it. "" is main, which sees only rank 0.
+const visible = `WITH on_branch(b) AS (SELECT ?), visible AS (
+	SELECT d.*, CASE WHEN d.branch = (SELECT b FROM on_branch) THEN 0 ELSE 1 END AS rank, d.committed_at AS at, 0 AS reuse
+	FROM data_versions d WHERE d.state = 'committed' AND d.branch IN ((SELECT b FROM on_branch), '')
+	UNION ALL
+	SELECT d.*, CASE WHEN r.branch = ? THEN 0 ELSE 1 END, r.reused_at, 1
+	FROM branch_reuses r JOIN data_versions d ON d.id = r.data_version_id
+	WHERE d.state = 'committed' AND r.branch IN ((SELECT b FROM on_branch), ''))
+`
+
+// PutBranchReuse records that a run on branch reused data version id, which
+// another branch built, at at: from then on it is that branch's too.
+func (t *Tx) PutBranchReuse(tenant, branch, id string, at time.Time) error {
+	return t.exec(`INSERT INTO branch_reuses (tenant, branch, data_version_id, reused_at) VALUES (?, ?, ?, ?)
+		ON CONFLICT (tenant, branch, data_version_id) DO UPDATE SET reused_at = excluded.reused_at`,
+		tenant, branch, id, formatTime(at))
 }
 
 // withExtra scans more columns after the ones its wrapped scanner asks for.
@@ -332,7 +359,7 @@ func scanDataset(sc interface{ Scan(...any) error }) (Dataset, error) {
 }
 
 const dataVersionColumns = `id, tenant, dataset, partition, location, content_hash, fingerprint, stats_json,
-	meta_json, run_id, step_seq, state, reason, created_at, committed_at, retired_at`
+	meta_json, run_id, step_seq, state, reason, created_at, committed_at, retired_at, branch`
 
 func scanDataVersion(sc interface{ Scan(...any) error }) (DataVersion, error) {
 	var (
@@ -342,7 +369,7 @@ func scanDataVersion(sc interface{ Scan(...any) error }) (DataVersion, error) {
 		err                  error
 	)
 	if err = sc.Scan(&v.ID, &v.Tenant, &v.Dataset, &v.Partition, &v.Location, &v.ContentHash, &v.Fingerprint,
-		&stats, &meta, &v.RunID, &v.StepSeq, &v.State, &v.Reason, &created, &committed, &retired); err != nil {
+		&stats, &meta, &v.RunID, &v.StepSeq, &v.State, &v.Reason, &created, &committed, &retired, &v.Branch); err != nil {
 		return v, err
 	}
 	if v.Stats, err = decodeObject(stats); err != nil {

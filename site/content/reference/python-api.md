@@ -9,6 +9,7 @@ Python 3.12 or later and nothing outside the standard library.
 | [`mk.step`](#mkstep) | Decorator: a step |
 | [`mk.defaults`](#mkdefaults) | Settings for every step of a module or package |
 | [`mk.output`](#mkoutput) | The running step's output directory, meta and stats |
+| [`mk.branch`](#mkbranch) | The running step's branch, `None` on main |
 | [`mk.Dataset`](#mkdataset) | A dataset a step writes |
 | [`mk.Keep`](#mkkeep) | A dataset's retention |
 | [`mk.DataVersion`](#mkdataversion) | A saved version of a dataset |
@@ -120,6 +121,16 @@ The running step's output. Only inside a step declared with `output=`.
 | `path` | `Path` | A local directory: write the version's files under it |
 | `meta` | `dict` | Recorded on the version: a cursor, a watermark. Read back as `DataVersion.meta` |
 | `stats` | `dict` | Recorded on the version: numbers about the data |
+
+## `mk.branch`
+
+```python
+mk.branch() -> str | None
+```
+
+The running step's [branch](../concepts/branches.md) (`"pr-123"`), or
+`None` on main and outside a step. For a step that writes outside
+moksha: to a schema per branch, or not at all on a branch.
 
 ## `mk.Dataset`
 
@@ -243,6 +254,7 @@ Polars, Arrow, and DuckDB relations (`duckdb.DuckDBPyRelation`).
 ```python
 client = mk.Client("http://127.0.0.1:7070")
 run_id = client.start_run("daily", {"day": "2026-10-24"})
+client.start_run("daily", {"day": "2026-10-24"}, branch="pr-123")   # on a branch
 client.get_run(run_id)                          # the run, as a dict
 client.signal_run(run_id, "approve", {"by": "ana"})
 ```

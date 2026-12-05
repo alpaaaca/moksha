@@ -210,9 +210,11 @@ class Worker:
                 out.path.mkdir(parents=True, exist_ok=True)
                 token = _output._current.set(out)
             staging = _output._staging.set(lambda: out.path if out is not None else output_dir())
+            on_branch = _output._branch.set(task.get("branch", ""))
             try:
                 result = d.fn(**kwargs)
             finally:
+                _output._branch.reset(on_branch)
                 _output._staging.reset(staging)
                 if token is not None:
                     _output._current.reset(token)
