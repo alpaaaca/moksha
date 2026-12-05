@@ -111,17 +111,17 @@ func TestLatestDataVersion(t *testing.T) {
 		dataVersion("r1", "cfg.fx_rates", "", time.Hour),
 	})
 
-	got, err := s.LatestDataVersion(ctx, "t", ds, "2026-10-24")
+	got, err := s.LatestDataVersion(ctx, "t", ds, "2026-10-24", "")
 	require.NoError(t, err)
 	assert.Equal(t, "p4", got.ID)
 
-	got, err = s.LatestDataVersion(ctx, "t", "cfg.fx_rates", "")
+	got, err = s.LatestDataVersion(ctx, "t", "cfg.fx_rates", "", "")
 	require.NoError(t, err)
 	assert.Equal(t, "r1", got.ID)
 
-	_, err = s.LatestDataVersion(ctx, "t", ds, "2026-10-25")
+	_, err = s.LatestDataVersion(ctx, "t", ds, "2026-10-25", "")
 	assert.ErrorIs(t, err, ErrNotFound)
-	_, err = s.LatestDataVersion(ctx, "other", ds, "2026-10-24")
+	_, err = s.LatestDataVersion(ctx, "other", ds, "2026-10-24", "")
 	assert.ErrorIs(t, err, ErrNotFound)
 }
 
@@ -319,7 +319,7 @@ func TestListPartitions(t *testing.T) {
 		invalid, // newer, but not committed
 		dataVersion("c1", "cfg", "", time.Hour),
 	})
-	parts, err := s.ListPartitions(ctx, "t", ds, "", 0)
+	parts, err := s.ListPartitions(ctx, "t", ds, "", "", 0)
 	require.NoError(t, err)
 	got := map[string][2]any{}
 	var order []string
@@ -330,12 +330,12 @@ func TestListPartitions(t *testing.T) {
 	assert.Equal(t, []string{"2026-10-23", "2026-10-24", "2026-10-25"}, order)
 	assert.Equal(t, [2]any{"p3", 2}, got["2026-10-24"], "the newest committed, of two")
 
-	page, err := s.ListPartitions(ctx, "t", ds, "2026-10-23", 1)
+	page, err := s.ListPartitions(ctx, "t", ds, "", "2026-10-23", 1)
 	require.NoError(t, err)
 	require.Len(t, page, 1)
 	assert.Equal(t, "2026-10-24", page[0].Partition, "after a partition, one at a time")
 
-	unpartitioned, err := s.ListPartitions(ctx, "t", "cfg", "", 0)
+	unpartitioned, err := s.ListPartitions(ctx, "t", "cfg", "", "", 0)
 	require.NoError(t, err)
 	require.Len(t, unpartitioned, 1)
 	assert.Equal(t, "c1", unpartitioned[0].Latest.ID)

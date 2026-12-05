@@ -104,7 +104,7 @@ func TestStepOutputIsPromotedAndCommitted(t *testing.T) {
 	assert.Equal(t, p.ContentHash, m.ContentHash)
 	assert.Equal(t, []string{"part-0.csv", "part-1.csv"}, []string{m.Files[0].Path, m.Files[1].Path})
 
-	latest, err := h.store.LatestDataVersion(h.ctx, "t", "raw.orders", "2026-10-24")
+	latest, err := h.store.LatestDataVersion(h.ctx, "t", "raw.orders", "2026-10-24", "")
 	require.NoError(t, err)
 	assert.Equal(t, p.ID, latest.ID)
 	ds, err := h.store.GetDataset(h.ctx, "t", "raw.orders")
@@ -204,7 +204,7 @@ func TestCrashBetweenCompletionAndPromote(t *testing.T) {
 			require.NoError(t, h.stop())
 			assert.Equal(t, state.StepCommitting, h.step(id).Status)
 			assert.Equal(t, state.DataVersionPending, h.dataVersions(id)[0].State, "not visible before the promote")
-			_, err := h.store.LatestDataVersion(h.ctx, "t", "raw", "")
+			_, err := h.store.LatestDataVersion(h.ctx, "t", "raw", "", "")
 			assert.ErrorIs(t, err, state.ErrNotFound)
 
 			h.restart(withBucket(b, nil))

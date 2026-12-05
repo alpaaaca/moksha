@@ -36,6 +36,7 @@ func (c *Core) startChild(h *runState, cmd Command) {
 	}
 	res, err := c.startRun(StartRunRequest{
 		Tenant: h.rec.Tenant, Name: cmd.Name, Queue: queue, Trigger: "run " + h.rec.ID, Params: params, Reuse: h.rec.Reuse,
+		Branch: h.rec.Branch,
 		parent: &parentLink{id: h.rec.ID, seq: cmd.Seq, waits: cmd.Wait},
 	})
 	if err != nil {
@@ -95,6 +96,7 @@ func (c *Core) continueAsNew(h *runState, params map[string]any) {
 	}
 	res, err := c.startRun(StartRunRequest{
 		Tenant: r.Tenant, Name: r.Name, Queue: r.Queue, Trigger: "continue " + r.ID, Params: params, Reuse: r.Reuse,
+		Branch: r.Branch,
 		parent: parent})
 	if err != nil { // the run's own name: only fails if the request is broken
 		c.finishRun(h, state.RunFailed, "continue_failed", err.Error(), nil)

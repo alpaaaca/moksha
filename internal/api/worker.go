@@ -226,7 +226,7 @@ func (s *WorkerServer) PollStepTask(ctx context.Context, req *connect.Request[mo
 	}
 	out := &mokshav1.StepTask{
 		Id: t.ID, RunId: t.RunID, Seq: int32(t.Seq), Name: t.Name, Queue: t.Queue,
-		ArgsJson: string(t.Args), Staging: t.Staging,
+		ArgsJson: string(t.Args), Staging: t.Staging, Branch: t.Branch,
 	}
 	if s.data != nil {
 		out.Bucket, out.BucketId = s.data.bucket.Base(), s.data.id

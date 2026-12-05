@@ -167,7 +167,7 @@ func (c *Core) recordDataVersion(a *stepAttemptState, res StepResult, o OutputSp
 		ID: id, Tenant: h.rec.Tenant, Dataset: o.Dataset, Partition: o.Partition,
 		Location:    c.cfg.Layout.DataVersionManifest(h.rec.Tenant, o.Dataset, o.Partition, id),
 		ContentHash: m.ContentHash, Fingerprint: l.rec.Fingerprint, Stats: res.Output.Stats, Meta: res.Output.Meta,
-		RunID: h.rec.ID, StepSeq: l.rec.Seq, State: state.DataVersionPending, CreatedAt: c.now(),
+		RunID: h.rec.ID, StepSeq: l.rec.Seq, State: state.DataVersionPending, CreatedAt: c.now(), Branch: h.rec.Branch,
 	}
 	c.putDataVersion(rec)
 	for _, in := range l.inputs {

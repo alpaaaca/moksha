@@ -37,7 +37,7 @@ def test_gate_waits_for_approval():
 
 ```python
 testing.run(pipeline, params, *, steps=None, run_steps=False, signals=None,
-            versions=None, children=None, now=..., run_id="test-run")
+            versions=None, children=None, now=..., run_id="test-run", branch=None)
 ```
 
 | Argument | Scripts |
@@ -48,6 +48,7 @@ testing.run(pipeline, params, *, steps=None, run_steps=False, signals=None,
 | `versions` | Dataset (or its name) → what `ctx.latest_version` returns; default `None` |
 | `children` | Pipeline name → what `ctx.run` of it returns: a result, a function of its inputs, or an exception |
 | `now` | The clock's start; sleeps move it, and only they do |
+| `branch` | The [branch](../concepts/branches.md) the run is on: `ctx.branch`, and `mk.branch()` in steps it calls; default main |
 
 It returns a `testing.Run`:
 

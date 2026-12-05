@@ -67,6 +67,9 @@ message PlanRunsRequest {
   repeated string params_json = 3;
   // As in StartRunRequest: "auto" (or empty) or "none".
   string reuse = 4;
+  // As in StartRunRequest. The earlier run compared with is the branch's,
+  // else main's.
+  string branch = 5;
 }
 message PlanRunsResponse {
   // One per params_json, in order.
@@ -222,6 +225,8 @@ message ListRunsRequest {
   // (a day, an hour). Unset: no bound.
   google.protobuf.Timestamp created_after = 9;
   google.protobuf.Timestamp created_before = 10;
+  // Only runs on this branch; empty: main. Unset: any branch.
+  optional string branch = 11;
 }
 
 message CancelRunRequest {
@@ -349,6 +354,11 @@ message StartRunRequest {
   // runs. "none": every step runs; what they make is recorded, so later
   // runs can reuse it. Its child runs and continuations do the same.
   string reuse = 6;
+  // Empty (default): main. Else the branch the run is on (pr-123): the
+  // data versions it builds are the branch's, and what it reads by dataset
+  // is the branch's latest, else main's. Main sees a branch's data only once
+  // a run on main reuses it. Its child runs and continuations are on it too.
+  string branch = 7;
 }
 
 message StartRunResponse {
@@ -392,6 +402,8 @@ message Run {
   // A run in progress: the signals it waits for, in the order it asked
   // (GetRun and ListRuns, from the leader's memory).
   repeated SignalWait signal_waits = 17;
+  // The branch it is on; empty for main.
+  string branch = 18;
 }
 
 // SignalWait is one wait_signal nothing answered yet.

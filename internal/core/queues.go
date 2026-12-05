@@ -49,6 +49,8 @@ type Task struct {
 	// EventLog is the run's events up to at least this task's dispatch
 	// (run tasks only). The replay reads results from it.
 	EventLog []state.Event
+	// Branch (steps): the run's branch, "" for main.
+	Branch string
 	// codeVersion (steps): the code version the step was fingerprinted
 	// with, from the build of the replay that scheduled it; "" if unknown.
 	// Only builds that run the same code for the step take it (canRun).

@@ -115,6 +115,10 @@ type StartRunRequest struct {
 	// every step runs, and still records its fingerprint and result for
 	// later runs. Child runs and continue_as_new take their run's.
 	Reuse string
+	// Branch: "" for main, else the branch the run is on (ValidBranch). Its
+	// data versions are on it, and its latest_version queries see the
+	// branch's data, else main's. Child runs and continue_as_new take their run's.
+	Branch string
 }
 
 type StartRunResult struct {
@@ -144,6 +148,9 @@ func (c *Core) startRun(req StartRunRequest) (StartRunResult, error) {
 	if req.Trigger == "" {
 		req.Trigger = "manual"
 	}
+	if err := ValidBranch(req.Branch); err != nil {
+		return StartRunResult{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
 	switch req.Reuse {
 	case "", "auto":
 		req.Reuse = ""
@@ -154,7 +161,7 @@ func (c *Core) startRun(req StartRunRequest) (StartRunResult, error) {
 	h := &runState{
 		rec: state.Run{
 			ID: c.cfg.NewID(), Tenant: req.Tenant, Name: req.Name, Queue: req.Queue, Trigger: req.Trigger,
-			Params: req.Params, Status: state.RunRunning, CreatedAt: c.now(), Reuse: req.Reuse,
+			Params: req.Params, Status: state.RunRunning, CreatedAt: c.now(), Reuse: req.Reuse, Branch: req.Branch,
 		},
 		steps:   map[int]*stepState{},
 		timers:  map[int]*runTimer{},
@@ -168,7 +175,8 @@ func (c *Core) startRun(req StartRunRequest) (StartRunResult, error) {
 	c.runs[h.rec.ID] = h
 	c.dirtyRun(h)
 	c.emitH(state.EventRunStarted, h, "", runStartedPayload{
-		Name: req.Name, Queue: req.Queue, Trigger: req.Trigger, Params: req.Params, Parent: h.rec.ParentID, Reuse: req.Reuse})
+		Name: req.Name, Queue: req.Queue, Trigger: req.Trigger, Params: req.Params, Parent: h.rec.ParentID, Reuse: req.Reuse,
+		Branch: req.Branch})
 	c.queueRunTask(h)
 	return StartRunResult{RunID: h.rec.ID}, nil
 }
@@ -745,6 +753,7 @@ func (c *Core) queueStepAttempt(l *stepState) {
 	h := l.run
 	l.queued = c.cfg.NewID()
 	task := Task{Kind: TaskStep, ID: l.queued, Queue: l.rec.Queue, RunID: h.rec.ID, Seq: l.rec.Seq, Name: l.rec.Name, Args: l.rec.Args,
+		Branch:      h.rec.Branch,
 		codeVersion: l.codeVersion}
 	for _, in := range l.inputs {
 		ti := TaskInput{Name: in.Name, DataVersion: in.DataVersion}
@@ -956,7 +965,7 @@ func sortedKeys[V any](m map[int]V) []int {
 // records the answer, then lets the run replay with it.
 func (c *Core) answerLatestDataVersion(h *runState, cmd Command) {
 	var answer *dataVersionAnswer
-	p, err := c.cfg.Store.LatestDataVersion(c.ctx, h.rec.Tenant, cmd.Dataset, cmd.Partition)
+	p, err := c.cfg.Store.LatestDataVersion(c.ctx, h.rec.Tenant, cmd.Dataset, cmd.Partition, h.rec.Branch)
 	switch {
 	case err == nil:
 		answer = &dataVersionAnswer{ID: p.ID, Dataset: p.Dataset, Partition: p.Partition, Location: p.Location,

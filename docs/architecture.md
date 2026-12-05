@@ -221,8 +221,20 @@ resolves inputs to the exact locations of the input data versions, so a replay r
 the same versions (while they are readable, see Commits). It runs the
 query on DuckDB and writes Parquet into staging; warehouses come with
 references. A dbt project runs as a step per model. Design, with
-branches: [sql-dbt-branches.md](sql-dbt-branches.md) (`mk.sql` is built;
-dbt and branches are not).
+branches: [sql-dbt-branches.md](sql-dbt-branches.md) (`mk.sql` and
+branches in the core are built; dbt is not).
+
+### Branches
+
+A run is on a branch ("" is main), recorded in `RunStarted` and inherited
+by its children and continuations; the data versions it builds carry the
+branch. A dataset partition's latest on a branch is the branch's, else
+main's; main sees only its own. A run that reuses a data version built on
+another branch records it in `branch_reuses`, and from then on it is that
+branch's latest too: when main reuses a branch's data version, the
+branch's data is merged. The branch is not in the fingerprint. Schedules
+start runs on main; subscriptions batch new data versions per branch and
+start runs on it. Retention keeps each branch's latest per partition.
 
 ## Run execution
 

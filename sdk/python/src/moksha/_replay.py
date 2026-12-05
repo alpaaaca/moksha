@@ -141,6 +141,10 @@ class Ctx:
         self._recorded: list[dict] = []
         self._now: _dt.datetime | None = None
         self._markers: dict[str, int] = {}  # recorded version markers
+        # The branch the run is on (pr-123), None on main. Not in any step's
+        # fingerprint: pass it to a step only if the step must act on it, and
+        # in a step that writes outside moksha, read mk.branch() instead.
+        self.branch: str | None = None
         self.markers: dict[str, int] = {}  # decided by this replay
         for e in event_log:
             payload = json.loads(e.get("payloadJson") or "{}")
@@ -148,6 +152,7 @@ class Ctx:
             match e.get("type"):
                 case "RunStarted":
                     self._now = t
+                    self.branch = payload.get("branch") or None
                 case "StepFinished" | "TimerFired" | "QueryAnswered" | "SignalDelivered" | "ChildStarted" | "ChildFinished":
                     # A waited-for child's ChildFinished comes after its
                     # ChildStarted and replaces it.

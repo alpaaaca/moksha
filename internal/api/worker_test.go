@@ -218,7 +218,7 @@ func TestRunRunsEndToEndOverTheAPI(t *testing.T) {
 	_, err = s.logs.GetLogs(ctx, connect.NewRequest(&mokshav1.GetLogsRequest{RunId: "nope"}))
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 
-	mart, err := s.store.LatestDataVersion(ctx, "t", "mart.revenue", "")
+	mart, err := s.store.LatestDataVersion(ctx, "t", "mart.revenue", "", "")
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"data_version":"`+mart.ID+`"}`, string(h.Result))
 	up, err := s.store.Upstream(ctx, mart.ID)

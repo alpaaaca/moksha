@@ -1,7 +1,7 @@
 # SQL steps, dbt and branches
 
-> **Status:** design note; step 1 (`mk.sql` on DuckDB) is built, the
-> rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
+> **Status:** design note; step 1 (`mk.sql` on DuckDB) and step 3
+> (branches in the core and the catalog) are built, the rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
 > the bucket and transfer URLs ([remote-storage.md](remote-storage.md)),
 > deployments ([projects.md](projects.md)) and, for warehouses,
 > references ([api-simplification.md](api-simplification.md#3-spark-and-warehouses-references-not-copies)).
@@ -217,7 +217,9 @@ GitHub Actions.
 ### Retention
 
 A branch's data versions follow their datasets' `keep=` within the
-branch. Deleting a branch expires its data versions, except those main
+branch: each branch keeps its latest per partition, counting a data
+version it reused from another branch as its own from when it reused it
+(built: `ExpiryCandidates`). Deleting a branch expires its data versions, except those main
 reused (main's latest stays, as always) and those open runs may read.
 Expiry is the same `DataVersionExpired` events and `moksha gc` as today.
 

@@ -30,7 +30,10 @@ type PlanRunsRequest struct {
 	// One JSON object per run.
 	ParamsJson []string `protobuf:"bytes,3,rep,name=params_json,json=paramsJson,proto3" json:"params_json,omitempty"`
 	// As in StartRunRequest: "auto" (or empty) or "none".
-	Reuse         string `protobuf:"bytes,4,opt,name=reuse,proto3" json:"reuse,omitempty"`
+	Reuse string `protobuf:"bytes,4,opt,name=reuse,proto3" json:"reuse,omitempty"`
+	// As in StartRunRequest. The earlier run compared with is the branch's,
+	// else main's.
+	Branch        string `protobuf:"bytes,5,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -89,6 +92,13 @@ func (x *PlanRunsRequest) GetParamsJson() []string {
 func (x *PlanRunsRequest) GetReuse() string {
 	if x != nil {
 		return x.Reuse
+	}
+	return ""
+}
+
+func (x *PlanRunsRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
 	}
 	return ""
 }
@@ -1257,6 +1267,8 @@ type ListRunsRequest struct {
 	// (a day, an hour). Unset: no bound.
 	CreatedAfter  *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_after,json=createdAfter,proto3" json:"created_after,omitempty"`
 	CreatedBefore *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"`
+	// Only runs on this branch; empty: main. Unset: any branch.
+	Branch        *string `protobuf:"bytes,11,opt,name=branch,proto3,oneof" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1359,6 +1371,13 @@ func (x *ListRunsRequest) GetCreatedBefore() *timestamppb.Timestamp {
 		return x.CreatedBefore
 	}
 	return nil
+}
+
+func (x *ListRunsRequest) GetBranch() string {
+	if x != nil && x.Branch != nil {
+		return *x.Branch
+	}
+	return ""
 }
 
 type CancelRunRequest struct {
@@ -2365,7 +2384,12 @@ type StartRunRequest struct {
 	// "auto" or empty (default): steps with reuse= are reused from earlier
 	// runs. "none": every step runs; what they make is recorded, so later
 	// runs can reuse it. Its child runs and continuations do the same.
-	Reuse         string `protobuf:"bytes,6,opt,name=reuse,proto3" json:"reuse,omitempty"`
+	Reuse string `protobuf:"bytes,6,opt,name=reuse,proto3" json:"reuse,omitempty"`
+	// Empty (default): main. Else the branch the run is on (pr-123): the
+	// data versions it builds are the branch's, and what it reads by dataset
+	// is the branch's latest, else main's. Main sees a branch's data only once
+	// a run on main reuses it. Its child runs and continuations are on it too.
+	Branch        string `protobuf:"bytes,7,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2438,6 +2462,13 @@ func (x *StartRunRequest) GetTrigger() string {
 func (x *StartRunRequest) GetReuse() string {
 	if x != nil {
 		return x.Reuse
+	}
+	return ""
+}
+
+func (x *StartRunRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
 	}
 	return ""
 }
@@ -2603,7 +2634,9 @@ type Run struct {
 	Waiting *Waiting `protobuf:"bytes,16,opt,name=waiting,proto3" json:"waiting,omitempty"`
 	// A run in progress: the signals it waits for, in the order it asked
 	// (GetRun and ListRuns, from the leader's memory).
-	SignalWaits   []*SignalWait `protobuf:"bytes,17,rep,name=signal_waits,json=signalWaits,proto3" json:"signal_waits,omitempty"`
+	SignalWaits []*SignalWait `protobuf:"bytes,17,rep,name=signal_waits,json=signalWaits,proto3" json:"signal_waits,omitempty"`
+	// The branch it is on; empty for main.
+	Branch        string `protobuf:"bytes,18,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2755,6 +2788,13 @@ func (x *Run) GetSignalWaits() []*SignalWait {
 		return x.SignalWaits
 	}
 	return nil
+}
+
+func (x *Run) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
 }
 
 // SignalWait is one wait_signal nothing answered yet.
@@ -3207,13 +3247,14 @@ var File_moksha_v1_run_proto protoreflect.FileDescriptor
 
 const file_moksha_v1_run_proto_rawDesc = "" +
 	"\n" +
-	"\x13moksha/v1/run.proto\x12\tmoksha.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"t\n" +
+	"\x13moksha/v1/run.proto\x12\tmoksha.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8c\x01\n" +
 	"\x0fPlanRunsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
 	"\vparams_json\x18\x03 \x03(\tR\n" +
 	"paramsJson\x12\x14\n" +
-	"\x05reuse\x18\x04 \x01(\tR\x05reuse\"<\n" +
+	"\x05reuse\x18\x04 \x01(\tR\x05reuse\x12\x16\n" +
+	"\x06branch\x18\x05 \x01(\tR\x06branch\"<\n" +
 	"\x10PlanRunsResponse\x12(\n" +
 	"\x05plans\x18\x01 \x03(\v2\x12.moksha.v1.RunPlanR\x05plans\"\xec\x01\n" +
 	"\aRunPlan\x12\x1f\n" +
@@ -3294,7 +3335,7 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05loops\x18\x04 \x01(\bR\x05loops\x12\x14\n" +
-	"\x05group\x18\x05 \x01(\tR\x05group\"\xe0\x02\n" +
+	"\x05group\x18\x05 \x01(\tR\x05group\"\x88\x03\n" +
 	"\x0fListRunsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -3307,7 +3348,9 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\x04kind\x18\b \x01(\tR\x04kind\x12?\n" +
 	"\rcreated_after\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedAfter\x12A\n" +
 	"\x0ecreated_before\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\rcreatedBefore\"9\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\rcreatedBefore\x12\x1b\n" +
+	"\x06branch\x18\v \x01(\tH\x00R\x06branch\x88\x01\x01B\t\n" +
+	"\a_branch\"9\n" +
 	"\x10CancelRunRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x0e\n" +
 	"\x02by\x18\x02 \x01(\tR\x02by\"\x13\n" +
@@ -3371,7 +3414,7 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
 	"\fpayload_json\x18\x03 \x01(\tR\vpayloadJson\"0\n" +
 	"\x11SignalRunResponse\x12\x1b\n" +
-	"\tsignal_id\x18\x01 \x01(\tR\bsignalId\"\xa4\x01\n" +
+	"\tsignal_id\x18\x01 \x01(\tR\bsignalId\"\xbc\x01\n" +
 	"\x0fStartRunRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -3379,13 +3422,14 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\vparams_json\x18\x04 \x01(\tR\n" +
 	"paramsJson\x12\x18\n" +
 	"\atrigger\x18\x05 \x01(\tR\atrigger\x12\x14\n" +
-	"\x05reuse\x18\x06 \x01(\tR\x05reuse\")\n" +
+	"\x05reuse\x18\x06 \x01(\tR\x05reuse\x12\x16\n" +
+	"\x06branch\x18\a \x01(\tR\x06branch\")\n" +
 	"\x10StartRunResponse\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\"&\n" +
 	"\rGetRunRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\"2\n" +
 	"\x0eGetRunResponse\x12 \n" +
-	"\x03run\x18\x01 \x01(\v2\x0e.moksha.v1.RunR\x03run\"\xe6\x04\n" +
+	"\x03run\x18\x01 \x01(\v2\x0e.moksha.v1.RunR\x03run\"\xfe\x04\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06tenant\x18\x02 \x01(\tR\x06tenant\x12\x12\n" +
@@ -3409,7 +3453,8 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\vstep_counts\x18\x0f \x01(\v2\x15.moksha.v1.StepCountsR\n" +
 	"stepCounts\x12,\n" +
 	"\awaiting\x18\x10 \x01(\v2\x12.moksha.v1.WaitingR\awaiting\x128\n" +
-	"\fsignal_waits\x18\x11 \x03(\v2\x15.moksha.v1.SignalWaitR\vsignalWaits\"p\n" +
+	"\fsignal_waits\x18\x11 \x03(\v2\x15.moksha.v1.SignalWaitR\vsignalWaits\x12\x16\n" +
+	"\x06branch\x18\x12 \x01(\tR\x06branch\"p\n" +
 	"\n" +
 	"SignalWait\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x05R\x03seq\x12\x12\n" +
@@ -3622,6 +3667,7 @@ func file_moksha_v1_run_proto_init() {
 	if File_moksha_v1_run_proto != nil {
 		return
 	}
+	file_moksha_v1_run_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

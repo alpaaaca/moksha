@@ -19,6 +19,7 @@ it at once.
 | [`version`](#ctxversion) | Which version of a code change this run takes |
 | [`now`](#ctxnow), [`random`](#ctxrandom), [`rng`](#ctxrng), [`state`](#ctxstate) | Time, randomness and state that are the same on every replay |
 | [`run_id`](#ctxrun_id) | This run's ID |
+| [`branch`](#ctxbranch) | The run's branch, `None` on main |
 
 ## `ctx.step`
 
@@ -154,3 +155,9 @@ from nothing: it holds no more than the code puts in it.
 ## `ctx.run_id`
 
 This run's ID, as the CLI and web UI show it.
+
+## `ctx.branch`
+
+The [branch](../concepts/branches.md) the run is on (`"pr-123"`), or
+`None` on main. Recorded with the run: the same on every replay. Steps
+ask with [`mk.branch()`](python-api.md#mkbranch).

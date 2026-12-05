@@ -63,9 +63,15 @@ func (t *Tx) AddSubscriptionDataVersion(v SubscriptionDataVersion) error {
 		ON CONFLICT DO NOTHING`, v.Pipeline, v.Tenant, v.DataVersionID, formatTime(v.AddedAt))
 }
 
-// ClearSubscriptionDataVersions removes a batch once its run started.
-func (t *Tx) ClearSubscriptionDataVersions(run, tenant string) error {
-	return t.exec(`DELETE FROM subscription_data_versions WHERE run = ? AND tenant = ?`, run, tenant)
+// ClearSubscriptionDataVersions removes a batch's data versions once its run started.
+func (t *Tx) ClearSubscriptionDataVersions(run, tenant string, ids []string) error {
+	for _, id := range ids {
+		if err := t.exec(`DELETE FROM subscription_data_versions WHERE run = ? AND tenant = ? AND data_version_id = ?`,
+			run, tenant, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ListSubscriptions returns every subscription, by run.

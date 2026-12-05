@@ -134,6 +134,7 @@ type RunRequest struct {
 	Tenant, Name, Queue string
 	Params              map[string]any
 	Reuse               string // "auto" (or empty) or "none"
+	Branch              string // "" for main
 }
 
 // Start starts one run and returns its ID.
@@ -143,7 +144,7 @@ func (c *Client) Start(ctx context.Context, r RunRequest) (string, error) {
 		return "", err
 	}
 	res, err := c.runs.StartRun(ctx, connect.NewRequest(&mokshav1.StartRunRequest{
-		Tenant: r.Tenant, Name: r.Name, Queue: r.Queue, ParamsJson: string(params), Trigger: "the CLI", Reuse: r.Reuse}))
+		Tenant: r.Tenant, Name: r.Name, Queue: r.Queue, ParamsJson: string(params), Trigger: "the CLI", Reuse: r.Reuse, Branch: r.Branch}))
 	if err != nil {
 		return "", err
 	}
@@ -372,7 +373,7 @@ func sortedKeys(m map[string]int) []string {
 // Plan asks what runs of r.Name, one per set of params, would do (moksha
 // replay --dry-run), from the latest earlier runs with the same inputs.
 func (c *Client) Plan(ctx context.Context, r RunRequest, sets []map[string]any) ([]*mokshav1.RunPlan, error) {
-	req := &mokshav1.PlanRunsRequest{Tenant: r.Tenant, Name: r.Name, Reuse: r.Reuse}
+	req := &mokshav1.PlanRunsRequest{Tenant: r.Tenant, Name: r.Name, Reuse: r.Reuse, Branch: r.Branch}
 	for _, p := range sets {
 		b, err := json.Marshal(p)
 		if err != nil {

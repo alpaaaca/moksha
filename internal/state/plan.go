@@ -9,15 +9,16 @@ import (
 
 // LatestRunWithParams is the newest run of pipeline name with exactly
 // params, a completed one if there is one; ErrNotFound if none ran with
-// them. Params compare as stored (canonical JSON, keys sorted).
-func (s *Store) LatestRunWithParams(ctx context.Context, tenant, name string, params map[string]any) (Run, error) {
+// them. Params compare as stored (canonical JSON, keys sorted). On a branch,
+// its own runs come first, then main's; main looks at main's only.
+func (s *Store) LatestRunWithParams(ctx context.Context, tenant, name, branch string, params map[string]any) (Run, error) {
 	p, err := jsonObject(params)
 	if err != nil {
 		return Run{}, err
 	}
 	v, err := scanRun(s.r.QueryRowContext(ctx, `SELECT `+runColumns+` FROM runs
-		WHERE tenant = ? AND name = ? AND params_json = ?
-		ORDER BY status = 'completed' DESC, id DESC LIMIT 1`, tenant, name, p))
+		WHERE tenant = ? AND name = ? AND params_json = ? AND branch IN (?, '')
+		ORDER BY branch = ? DESC, status = 'completed' DESC, id DESC LIMIT 1`, tenant, name, p, branch, branch))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Run{}, ErrNotFound
 	}

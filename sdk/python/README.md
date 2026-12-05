@@ -83,8 +83,9 @@ pipeline code must make the same calls in the same order every time:
 `@mk.pipeline(max_parallel=N)` caps all of a run's steps), `sleep` (durable,
 held by the server), `wait_signal` and `version` (below), `latest_version`
 (the newest saved version of a dataset partition, recorded so every replay
-sees the same one), `now`, `random` and `state`. A failed step raises
-`moksha.StepFailed` in the pipeline.
+sees the same one; on a branch, the branch's, else main's), `now`, `random`,
+`state` and `branch` (the run's branch, `None` on main; steps ask with
+`mk.branch()`). A failed step raises `moksha.StepFailed` in the pipeline.
 
 What a step prints (stdout, stderr) and logs (`logging`) is captured with
 it: the web UI shows it on the run's page, step by step, and `moksha dev`

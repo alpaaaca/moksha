@@ -2028,8 +2028,11 @@ type StepTask struct {
 	// the bucket's path shares the server's filesystem and may read and write
 	// staging and inputs directly; any other worker uses GetUploadURLs and
 	// GetDownloadURLs.
-	Bucket        string `protobuf:"bytes,10,opt,name=bucket,proto3" json:"bucket,omitempty"`
-	BucketId      string `protobuf:"bytes,11,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	Bucket   string `protobuf:"bytes,10,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	BucketId string `protobuf:"bytes,11,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	// The branch of its run; empty for main. Not in its fingerprint: a step
+	// that writes outside moksha decides what to do on a branch.
+	Branch        string `protobuf:"bytes,12,opt,name=branch,proto3" json:"branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2137,6 +2140,13 @@ func (x *StepTask) GetBucket() string {
 func (x *StepTask) GetBucketId() string {
 	if x != nil {
 		return x.BucketId
+	}
+	return ""
+}
+
+func (x *StepTask) GetBranch() string {
+	if x != nil {
+		return x.Branch
 	}
 	return ""
 }
@@ -2899,7 +2909,7 @@ const file_moksha_v1_worker_proto_rawDesc = "" +
 	"\x04wait\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x04wait\x12\x19\n" +
 	"\bbuild_id\x18\x04 \x01(\tR\abuildId\"?\n" +
 	"\x14PollStepTaskResponse\x12'\n" +
-	"\x04task\x18\x01 \x01(\v2\x13.moksha.v1.StepTaskR\x04task\"\xb1\x02\n" +
+	"\x04task\x18\x01 \x01(\v2\x13.moksha.v1.StepTaskR\x04task\"\xc9\x02\n" +
 	"\bStepTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x10\n" +
@@ -2912,7 +2922,8 @@ const file_moksha_v1_worker_proto_rawDesc = "" +
 	"\x06inputs\x18\t \x03(\v2\x13.moksha.v1.InputRefR\x06inputs\x12\x16\n" +
 	"\x06bucket\x18\n" +
 	" \x01(\tR\x06bucket\x12\x1b\n" +
-	"\tbucket_id\x18\v \x01(\tR\bbucketId\"\xe3\x02\n" +
+	"\tbucket_id\x18\v \x01(\tR\bbucketId\x12\x16\n" +
+	"\x06branch\x18\f \x01(\tR\x06branch\"\xe3\x02\n" +
 	"\x17CompleteStepTaskRequest\x12\x1d\n" +
 	"\n" +
 	"attempt_id\x18\x01 \x01(\tR\tattemptId\x12A\n" +

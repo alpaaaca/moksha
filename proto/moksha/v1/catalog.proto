@@ -126,6 +126,8 @@ message DataVersion {
   google.protobuf.Timestamp created_at = 14;
   google.protobuf.Timestamp committed_at = 15;
   google.protobuf.Timestamp retired_at = 16;
+  // The branch of the run that built it; empty for main.
+  string branch = 17;
 }
 
 message ListDatasetsRequest {
@@ -145,6 +147,9 @@ message ListPartitionsRequest {
   string after = 3;
   // Default 100, at most 1000.
   int32 limit = 4;
+  // Each partition's latest as this branch sees it: its own data versions
+  // (built there, or reused from another branch), else main's. Empty: main.
+  string branch = 5;
 }
 
 message Partition {
@@ -170,6 +175,8 @@ message ListDataVersionsRequest {
   string before_id = 5;
   // Default 50, at most 1000.
   int32 limit = 6;
+  // Only data versions built on this branch; empty: main. Unset: any.
+  optional string branch = 7;
 }
 
 message ListDataVersionsResponse {

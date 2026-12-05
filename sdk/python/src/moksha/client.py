@@ -42,11 +42,14 @@ class Client:
     # --- RunService ---
 
     def start_run(self, name: str, params: dict[str, Any] | None = None, *, tenant: str = "default",
-                   queue: str = "") -> str:
+                   queue: str = "", branch: str = "") -> str:
+        """Start a run; returns its ID. branch: the branch it is on (default main)."""
         from ._model import encode
         body = {"tenant": tenant, "name": name, "paramsJson": json.dumps(encode(params or {}))}
         if queue:
             body["queue"] = queue
+        if branch:
+            body["branch"] = branch
         return self.call("RunService", "StartRun", body)["runId"]
 
     def get_run(self, run_id: str) -> dict:

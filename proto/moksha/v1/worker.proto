@@ -329,6 +329,9 @@ message StepTask {
   // GetDownloadURLs.
   string bucket = 10;
   string bucket_id = 11;
+  // The branch of its run; empty for main. Not in its fingerprint: a step
+  // that writes outside moksha decides what to do on a branch.
+  string branch = 12;
 }
 
 message CompleteStepTaskRequest {

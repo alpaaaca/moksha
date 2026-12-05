@@ -24,6 +24,7 @@ var (
 	runQueue     string
 	runParams    []string
 	runReuse     string
+	runBranch    string
 	startWait    bool
 	replayDryRun bool
 )
@@ -34,6 +35,7 @@ func addRunFlags(c *cobra.Command) {
 	c.Flags().StringVar(&runQueue, "queue", "", "queue its pipeline code runs from (default: default)")
 	c.Flags().StringArrayVar(&runParams, "param", nil, "an input as name=value (repeatable); values are JSON if they parse, else strings")
 	c.Flags().StringVar(&runReuse, "reuse", "auto", "auto: steps with reuse= are reused from earlier runs; none: every step runs (later runs can reuse what it makes)")
+	c.Flags().StringVar(&runBranch, "branch", "", "the branch to run on (pr-123): its data versions are the branch's, and it reads the branch's data, else main's (default: main)")
 }
 
 var startCmd = &cobra.Command{
@@ -58,7 +60,7 @@ what each step did, and exits non-zero unless it completed.
 		ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		c := runcli.NewClient(apiServer)
-		id, err := c.Start(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Queue: runQueue, Params: sets[0], Reuse: runReuse})
+		id, err := c.Start(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Queue: runQueue, Params: sets[0], Reuse: runReuse, Branch: runBranch})
 		if err != nil {
 			return serverError(err)
 		}
@@ -103,7 +105,7 @@ keep running.`,
 		defer stop()
 		c := runcli.NewClient(apiServer)
 		if replayDryRun {
-			plans, err := c.Plan(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Reuse: runReuse}, sets)
+			plans, err := c.Plan(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Reuse: runReuse, Branch: runBranch}, sets)
 			if err != nil {
 				return serverError(err)
 			}
@@ -112,13 +114,17 @@ keep running.`,
 		}
 		var ids []string
 		for _, params := range sets {
-			id, err := c.Start(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Queue: runQueue, Params: params, Reuse: runReuse})
+			id, err := c.Start(ctx, runcli.RunRequest{Tenant: runTenant, Name: args[0], Queue: runQueue, Params: params, Reuse: runReuse, Branch: runBranch})
 			if err != nil {
 				return serverError(err)
 			}
 			ids = append(ids, id)
 		}
-		fmt.Printf("%d run%s started\n", len(ids), map[bool]string{true: "", false: "s"}[len(ids) == 1])
+		on := ""
+		if runBranch != "" {
+			on = " on " + runBranch
+		}
+		fmt.Printf("%d run%s started%s\n", len(ids), map[bool]string{true: "", false: "s"}[len(ids) == 1], on)
 		return waitAndReport(ctx, c, ids)
 	},
 }

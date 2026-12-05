@@ -66,7 +66,8 @@ func (c *Core) landFlight(l *stepState) {
 	if l.rec.Status == state.StepCompleted && (l.dataVersion != "" || l.output == nil) {
 		for _, w := range f.waiters {
 			w.flight = nil
-			c.reuseStep(w, memoMatch{dataVersion: l.dataVersion, runID: l.rec.RunID, seq: l.rec.Seq, result: l.rec.Result})
+			c.reuseStep(w, memoMatch{dataVersion: l.dataVersion, branch: l.run.rec.Branch, runID: l.rec.RunID,
+				seq: l.rec.Seq, result: l.rec.Result})
 		}
 		return
 	}
@@ -109,6 +110,12 @@ func (c *Core) reuseStep(l *stepState, m memoMatch) {
 	l.rec.RunReason = ""
 	c.emitH(state.EventStepReused, l.run, "", stepReusedPayload{
 		Seq: l.rec.Seq, DataVersion: m.dataVersion, Run: m.runID, OnSeq: m.seq, Fingerprint: l.rec.Fingerprint})
+	if h := l.run; m.dataVersion != "" && m.branch != h.rec.Branch {
+		// Built on another branch: from now on it is this run's branch's too
+		// (main reusing what a branch built is how a branch's data reaches main).
+		tenant, branch, id, at := h.rec.Tenant, h.rec.Branch, m.dataVersion, c.now()
+		c.b.catalog = append(c.b.catalog, func(tx *state.Tx) error { return tx.PutBranchReuse(tenant, branch, id, at) })
+	}
 	c.finishStep(l, state.StepCompleted, m.result, "", "")
 	c.wake(l.run)
 }
