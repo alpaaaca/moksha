@@ -1,0 +1,33 @@
+{{define "doc.html"}}{{template "head" (print .Title " · moksha docs")}}
+<body class="docs">
+{{template "header"}}
+<div class="docs-shell">
+  <aside class="sidebar">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">Menu</button>
+    <nav class="sidebar-nav">
+      {{$cur := .Slug}}
+      {{range nav}}
+      <div class="nav-section">
+        <p class="nav-title">{{.Title}}</p>
+        {{range .Pages}}<a href="{{url (print "docs/" .Slug "/")}}"{{if eq .Slug $cur}} class="active" aria-current="page"{{end}}>{{.Title}}</a>{{end}}
+      </div>
+      {{end}}
+    </nav>
+  </aside>
+  <main class="doc">
+    <article class="prose">
+      <h1>{{.Title}}</h1>
+      {{.Body}}
+    </article>
+    <nav class="pager">
+      {{with .Prev}}<a class="prev" href="{{url (print "docs/" .Slug "/")}}"><span>Previous</span>{{.Title}}</a>{{else}}<span></span>{{end}}
+      {{with .Next}}<a class="next" href="{{url (print "docs/" .Slug "/")}}"><span>Next</span>{{.Title}}</a>{{end}}
+    </nav>
+    <p class="edit"><a href="{{.EditURL}}">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="toc">
+    {{if .TOC}}<p class="nav-title">On this page</p>
+    <nav>{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav>{{end}}
+  </aside>
+</div>
+{{template "footer"}}{{end}}

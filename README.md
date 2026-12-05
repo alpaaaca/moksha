@@ -170,6 +170,10 @@ web UI, invalidating data versions, and showing what is stale. See
 
 ## Documentation
 
+The docs are on the website, [alpaaaca.github.io/moksha](https://alpaaaca.github.io/moksha/):
+concepts, guides, and the reference for the Python API and the CLI
+([site/content](site/content)). In this repo:
+
 - [Writing pipelines and steps](sdk/python/README.md): the Python SDK and the worker
 - [Configuration](docs/config.md): `moksha.yaml`
 - [Deployment](docs/deploy.md): images, compose, Helm
@@ -190,6 +194,7 @@ go test -race ./...
 (cd ui && npm ci && npm test && npm run typecheck)
 (cd sdk/python && uv run --no-project --with pytest --python 3.12 pytest -q)
 go generate ./internal/api    # after changing proto/
+(cd site && go run . -serve 127.0.0.1:4000)   # the website, from docs/
 ```
 
 Pure Go, no CGO: the binary is static and cross-compiles.

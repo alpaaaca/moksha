@@ -40,6 +40,7 @@ Read before larger changes:
 - [docs/deploy.md](docs/deploy.md) — container images, compose, the Helm chart
 - [docs/projects.md](docs/projects.md) — design: a repo's project file and `moksha deploy` (steps 1–3 built: the dry run, deployments, registries and secrets)
 - [docs/remote-storage.md](docs/remote-storage.md) — design: `s3://` buckets, transfer URLs for remote workers (step 1 built)
+- [docs/sql-dbt-branches.md](docs/sql-dbt-branches.md) — design: SQL steps on DuckDB, branches (runs and data versions under a name, reused across), dbt as a step per model (not built)
 
 Planning is lightweight: a design note in `docs/` when a decision needs one,
 the next milestone broken into PR-sized steps in `docs/roadmap.md`. No
@@ -73,6 +74,7 @@ spec-kit.
 | `sdk/python/` | Python SDK (stdlib only, Python ≥ 3.12): `@pipeline`, `@step`, replay engine, worker; pytest runs it against a real `moksha dev` |
 | `sdk/python/tests/projects/revenue/` | The revenue project the end-to-end tests run (`test_example.py`, `test_remote.py`); the example people try is in [moksha-demo](https://github.com/alpaaaca/moksha-demo) |
 | `tests/` | Cross-package end-to-end tests (leader restarts) |
+| `site/` | The website: a landing page and the user docs, laid out like Airflow's (get started, a page per concept, guides, reference for `mk.*`, `ctx` and the CLI) in `site/content/`, plus `docs/config.md` and `docs/deploy.md`; `nav.go` lists the pages; a Go module of its own; `.github/workflows/site.yml` publishes it to GitHub Pages |
 | `Dockerfile`, `sdk/python/Dockerfile`, `deploy/` | Images (server; worker base), `deploy/compose.yaml`, the Helm chart `deploy/helm/moksha`; `make images` |
 
 ## Words
@@ -125,7 +127,10 @@ The SDK, CLI, web UI, docs, API, proto and Go code all say these.
   integration tests in `tests/`. Pure logic (`internal/schedule`, `internal/core`
   with a fake clock) gets tests with no real processes or timers.
 - Keep docs in step with code: update `docs/roadmap.md` status and any
-  affected doc in the same PR.
+  affected doc in the same PR. A change to the SDK's API or the CLI
+  updates its concept page and `site/content/reference/` too; a new page
+  goes in `site/nav.go`. Links between docs are relative markdown links
+  (`steps.md#queues`), which the site rewrites.
 
 ## Commands
 
@@ -142,6 +147,7 @@ go generate ./internal/webui  # build the web UI into the binary (needs Node; di
 (cd sdk/python && uv run --no-project --with pytest --with polars --with pandas --with pyarrow --python 3.12 pytest -q)   # Python SDK, incl. against moksha dev and dataframes
 MOKSHA_TEST_S3=http://key:secret@127.0.0.1:9000/bucket go test ./internal/blob   # the bucket tests also against a real S3-compatible store (MinIO)
 (cd sdk/python/tests/projects/revenue && PYTHONPATH=../../../src python3 -m moksha.lint)   # lint pipeline code
+(cd site && go run . -serve 127.0.0.1:4000)   # build the website into site/dist and serve it
 
 ./moksha dev --config path/to/moksha.yaml   # server + the config's workers; API on 127.0.0.1:7070 (moksha-demo has a project to run)
 ./moksha server --config path/to/moksha.yaml --log-format json   # for a service manager; runs deployed projects' workers (--no-workers: none)
