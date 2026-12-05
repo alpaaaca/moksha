@@ -49,6 +49,10 @@ type Task struct {
 	// EventLog is the run's events up to at least this task's dispatch
 	// (run tasks only). The replay reads results from it.
 	EventLog []state.Event
+	// codeVersion (steps): the code version the step was fingerprinted
+	// with, from the build of the replay that scheduled it; "" if unknown.
+	// Only builds that run the same code for the step take it (canRun).
+	codeVersion string
 }
 
 // TaskInput is a data version passed to a step, as the worker gets it.

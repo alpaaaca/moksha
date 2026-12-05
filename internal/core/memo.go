@@ -130,8 +130,13 @@ func (c *Core) addBuild(id string, steps map[string]string, runs []string) {
 
 // canRun reports whether a worker of build can take t: its build defines the
 // run or step, and, for a deployed project's pipeline, isn't a version the
-// project replaced (rolledOver). Pollers without a build ID, and builds
-// recorded without runs, take any run task.
+// project replaced (rolledOver). A step goes only to builds that run the
+// same code for it as the build it was fingerprinted with: two builds can
+// define a step of the same name with different code (two projects, or
+// hand-run workers), and the other's code would run under this step's
+// fingerprint, storing a data version that later runs reuse as this code's.
+// The one exception is a deploy (takesOver). Pollers without a build ID,
+// and builds recorded without runs, take any run task.
 func (c *Core) canRun(build string, t Task) bool {
 	if build == "" {
 		return true
@@ -143,8 +148,29 @@ func (c *Core) canRun(build string, t Task) bool {
 		runs := c.buildPipelines[build]
 		return len(runs) == 0 || runs[t.Name]
 	}
-	_, ok := c.builds[build][t.Name]
-	return ok
+	version, ok := c.builds[build][t.Name]
+	if !ok {
+		return false
+	}
+	return t.codeVersion == "" || version == t.codeVersion || c.takesOver(build, t)
+}
+
+// takesOver reports whether build is the current version of the live
+// project whose pipeline t's run is, so it takes the steps that the
+// project's replaced versions scheduled even where it changed their code:
+// those versions' workers finish what they run and stop, and the steps
+// mustn't wait for a worker that is gone.
+func (c *Core) takesOver(build string, t Task) bool {
+	h := c.runs[t.RunID]
+	if h == nil {
+		return false
+	}
+	for _, p := range c.projects {
+		if p.DeletedAt == nil && p.BuildID == build && slices.Contains(p.Pipelines, h.rec.Name) {
+			return true
+		}
+	}
+	return false
 }
 
 // rolledOver reports whether a worker of build is one of a live project's
@@ -153,8 +179,9 @@ func (c *Core) canRun(build string, t Task) bool {
 // its new work meanwhile. New work is any run task of the project's
 // pipelines (a replay on the old code would undo the deploy for that run)
 // and the steps that the current build's replays scheduled. Steps an older
-// build scheduled stay open to any build that defines them, so they don't
-// wait for a worker that is gone.
+// build scheduled stay open to the builds that run the same code for them,
+// and to the current one (takesOver), so they don't wait for a worker that
+// is gone.
 func (c *Core) rolledOver(build string, t Task) bool {
 	pipeline := t.Name
 	if t.Kind == TaskStep {
@@ -326,6 +353,7 @@ func (c *Core) memoize(l *stepState, inputs []state.DataVersion) *memoMatch {
 		why("arguments are not JSON")
 		return nil
 	}
+	l.codeVersion = version
 	fpi := fingerprintInputs{Step: l.rec.Name, CodeVersion: version, Args: args}
 	if l.output != nil {
 		fpi.Dataset, fpi.Partition = l.output.Dataset, l.output.Partition

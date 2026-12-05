@@ -1424,9 +1424,9 @@ export const SignalWaitSchema: GenMessage<SignalWait> = /*@__PURE__*/
 export type Waiting = Message<"moksha.v1.Waiting"> & {
   /**
    * no_worker: no worker polls the queue; no_build: workers poll it, but
-   * none has code that defines the run or step; busy: those that do are
-   * all busy; queue_limit: the queue runs as many steps as it may;
-   * starting: a worker pool is starting a worker for it.
+   * none has code that defines the run, or the step with the run's code;
+   * busy: those that do are all busy; queue_limit: the queue runs as many
+   * steps as it may; starting: a worker pool is starting a worker for it.
    *
    * @generated from field: string reason = 1;
    */

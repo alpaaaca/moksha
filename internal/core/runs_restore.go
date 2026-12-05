@@ -174,6 +174,13 @@ func (c *Core) settleRuns(act *restoredRuns) error {
 		if rec.Seq >= 1 && rec.Seq <= len(h.cmds) {
 			l.limits = h.cmds[rec.Seq-1].Limits
 		}
+		if len(rec.FPInputs) > 0 {
+			var fpi fingerprintInputs
+			if err := json.Unmarshal(rec.FPInputs, &fpi); err != nil {
+				return fmt.Errorf("step %s/%d: fingerprint inputs: %w", rec.RunID, rec.Seq, err)
+			}
+			l.codeVersion = fpi.CodeVersion
+		}
 		h.steps[rec.Seq] = l
 		restored = append(restored, l)
 		switch rec.Status {

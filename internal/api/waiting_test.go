@@ -78,7 +78,7 @@ func TestWaitingText(t *testing.T) {
 		{core.Waiting{Reason: core.WaitNoBuild, Kind: core.TaskRun, Name: "daily", Queue: "default", Workers: 1, Builds: []string{"0123456789abcdef"}},
 			"1 worker is connected, but its code doesn't define pipeline daily (build 0123456789ab). Restart a worker with code that has it"},
 		{core.Waiting{Reason: core.WaitNoBuild, Kind: core.TaskStep, Name: "load", Queue: "default", Workers: 2, Builds: []string{"b1", "b2"}},
-			"2 workers are connected, but their code doesn't define step load (build b1, b2). Restart a worker with code that has it"},
+			"2 workers are connected, but their code doesn't define step load as this run's code does (build b1, b2). Restart a worker with code that has it"},
 		{core.Waiting{Reason: core.WaitBusy, Kind: core.TaskStep, Name: "load", Queue: "default", Workers: 1},
 			"step load waits for a free worker: the workers that can run it are busy"},
 		{core.Waiting{Reason: core.WaitStarting, Kind: core.TaskRun, Name: "daily", Queue: "default", Pool: "py"},
