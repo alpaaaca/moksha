@@ -74,6 +74,7 @@ type stepState struct {
 	memo        memoPolicy
 	dataVersion string  // the committed (or reused) data version, once there is one
 	flight      *flight // the flight it waits on, while waiting
+	codeVersion string  // the code version it was fingerprinted with; "" if unknown
 }
 
 type stepAttemptState struct {
@@ -743,7 +744,8 @@ func (c *Core) scheduleStep(h *runState, cmd Command) {
 func (c *Core) queueStepAttempt(l *stepState) {
 	h := l.run
 	l.queued = c.cfg.NewID()
-	task := Task{Kind: TaskStep, ID: l.queued, Queue: l.rec.Queue, RunID: h.rec.ID, Seq: l.rec.Seq, Name: l.rec.Name, Args: l.rec.Args}
+	task := Task{Kind: TaskStep, ID: l.queued, Queue: l.rec.Queue, RunID: h.rec.ID, Seq: l.rec.Seq, Name: l.rec.Name, Args: l.rec.Args,
+		codeVersion: l.codeVersion}
 	for _, in := range l.inputs {
 		ti := TaskInput{Name: in.Name, DataVersion: in.DataVersion}
 		if p, err := c.cfg.Store.GetDataVersion(c.ctx, in.DataVersion); err == nil {

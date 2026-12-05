@@ -140,7 +140,9 @@ const (
 	// WaitNoWorker: no worker polls the queue for this kind of task.
 	WaitNoWorker WaitReason = "no_worker"
 	// WaitNoBuild: workers poll the queue, but none has a build that
-	// defines the run or step (its code changed, or it was never there).
+	// defines the run, or the step with the code the run's build has (its
+	// code changed, another project's step has its name, or it was never
+	// there).
 	WaitNoBuild WaitReason = "no_build"
 	// WaitBusy: workers that can run it are all busy.
 	WaitBusy WaitReason = "busy"
@@ -161,7 +163,8 @@ type Waiting struct {
 	Since  time.Time // queued at; the oldest when several are
 	Queued int       // tasks of the run queued
 	// Workers that poll the queue for this kind of task, and their builds
-	// (WaitNoBuild: none of them defines Name).
+	// (WaitNoBuild: none of them defines Name, or the step with this
+	// run's code).
 	Workers int
 	Builds  []string
 	// Pool (WaitStarting): the pool starting a worker.

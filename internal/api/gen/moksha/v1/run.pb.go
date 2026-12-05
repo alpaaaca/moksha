@@ -2823,9 +2823,9 @@ func (x *SignalWait) GetTimesOutAt() *timestamppb.Timestamp {
 type Waiting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// no_worker: no worker polls the queue; no_build: workers poll it, but
-	// none has code that defines the run or step; busy: those that do are
-	// all busy; queue_limit: the queue runs as many steps as it may;
-	// starting: a worker pool is starting a worker for it.
+	// none has code that defines the run, or the step with the run's code;
+	// busy: those that do are all busy; queue_limit: the queue runs as many
+	// steps as it may; starting: a worker pool is starting a worker for it.
 	Reason string `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
 	// The same, in plain words, with what to do about it.
 	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`

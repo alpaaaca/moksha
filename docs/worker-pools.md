@@ -129,7 +129,7 @@ Per pool, from the queued work on its queues that it can run:
 ### When the code changed
 
 `no_build` means workers poll the queue but their code doesn't define the
-pipeline or step. For a pool, that usually means its workers run older code
+pipeline or step (for a step: not with the code the run's build has). For a pool, that usually means its workers run older code
 than the one that queued the work (a deploy updated the files or the image
 after they started). The scaler restarts the pool's workers once, one at a
 time, as each finishes its running steps. If the newly registered build

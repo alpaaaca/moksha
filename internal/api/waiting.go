@@ -32,7 +32,7 @@ func WaitingText(w core.Waiting) string {
 	case core.WaitNoBuild:
 		defines := fmt.Sprintf("pipeline %s", w.Name)
 		if w.Kind == core.TaskStep {
-			defines = fmt.Sprintf("step %s", w.Name)
+			defines = fmt.Sprintf("step %s as this run's code does", w.Name)
 		}
 		return fmt.Sprintf("%s connected%s, but %s code doesn't define %s (build %s). "+
 			"Restart a worker with code that has it", workersAre(w.Workers), onQueue, theirIts(w.Workers), defines,

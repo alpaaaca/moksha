@@ -405,9 +405,9 @@ message SignalWait {
 // Waiting is a run's queued work and why no worker runs it yet.
 message Waiting {
   // no_worker: no worker polls the queue; no_build: workers poll it, but
-  // none has code that defines the run or step; busy: those that do are
-  // all busy; queue_limit: the queue runs as many steps as it may;
-  // starting: a worker pool is starting a worker for it.
+  // none has code that defines the run, or the step with the run's code;
+  // busy: those that do are all busy; queue_limit: the queue runs as many
+  // steps as it may; starting: a worker pool is starting a worker for it.
   string reason = 1;
   // The same, in plain words, with what to do about it.
   string message = 2;

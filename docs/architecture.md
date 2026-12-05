@@ -739,8 +739,15 @@ code versions), `PollRunTask`, `CompleteRunTask` (commands),
 are long polls (capped at 30 s), so workers behind NAT work.
 
 Polls carry the worker's build, and a worker gets only the run tasks and
-steps its build defines. Projects with different code can therefore share
-queues; queues separate resources (GPU, memory), not codebases. `StartRun`
+steps its build defines. A step goes only to builds whose code version for
+it is the one it was fingerprinted with (from the build whose replay
+scheduled it): two builds can define a step of the same name with
+different code, and running the other's code under this fingerprint would
+store a data version that later runs reuse as this code's. The exception
+is a deploy: a project's current build takes the steps its replaced
+versions scheduled, since their workers stop. Projects with different
+code can therefore share queues; queues separate resources (GPU, memory),
+not codebases. `StartRun`
 refuses a run that no registered build defines. JSON that belongs to user code (arguments, results, params, event
 payloads) travels as JSON text in `*_json` fields, so numbers stay exact.
 
