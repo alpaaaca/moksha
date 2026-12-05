@@ -160,3 +160,25 @@ register_codec("pandas", [("pandas", "DataFrame")], lambda v, f: v.to_parquet(f)
                lambda v: _shape(len(v), list(v.columns)))
 register_codec("polars", [("polars", "DataFrame"), ("polars", "LazyFrame")], _polars_write, _polars_read,
                _polars_describe)
+
+
+def _duckdb_write(v: Any, f: Path) -> None:
+    if _key(type(v)) == ("moksha", "SqlFrame"):
+        v.write(f)
+    else:
+        v.to_parquet(str(f))
+
+
+def _duckdb_read(f: Path, cls: type | None) -> Any:
+    import duckdb
+
+    return duckdb.read_parquet(str(f))
+
+
+def _duckdb_describe(v: Any) -> dict:
+    rows = getattr(v, "rows", None)  # a SQL step's, counted as it was written
+    return _shape(rows, v.columns) if rows is not None else {"columns": [str(c) for c in v.columns]}
+
+
+register_codec("duckdb", [("duckdb", "DuckDBPyRelation"), ("moksha", "SqlFrame")], _duckdb_write, _duckdb_read,
+               _duckdb_describe)

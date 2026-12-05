@@ -186,6 +186,7 @@ class Ctx:
 
     def _step_command(self, f: Callable | str, args: tuple, kwargs: dict) -> tuple[int, StepDef]:
         d = step_def(f)
+        kwargs = self._sql_inputs(d, kwargs)
         bound = inspect.signature(d.fn).bind(*args, **kwargs)
         inputs: list[dict] = []
         call = {name: _lift(value, _pointer(name), inputs) for name, value in bound.arguments.items()}
@@ -212,6 +213,30 @@ class Ctx:
         if d.memo:
             body["memo"] = d.memo
         return self._command("step", {"step": body}, d.name), d
+
+    def _sql_inputs(self, d: StepDef, kwargs: dict) -> dict:
+        """A SQL step's inputs declared with a dataset and not passed: the
+        dataset's latest data version (of the partition the step gets, when
+        it is partitioned), looked up like ctx.latest_version, so recorded."""
+        declared = getattr(d, "sql_inputs", None)
+        if not declared:
+            return kwargs
+        out = dict(kwargs)
+        for name, ds in declared.items():
+            if name in out:
+                continue
+            partition = None
+            if ds.partition:
+                if ds.partition not in out:
+                    raise TypeError(f"sql step {d.name}: input {name} is the latest of {ds.name} for a {ds.partition}; "
+                                    f"pass {ds.partition}= (or {name}= a data version)")
+                partition = out[ds.partition]
+            v = self.latest_version(ds, partition)
+            if v is None:
+                where = f" for {ds.partition}={_partition_value(partition)}" if ds.partition else ""
+                raise LookupError(f"sql step {d.name}: input {name}: {ds.name} has no data version{where} yet")
+            out[name] = v
+        return out
 
     def _step_result(self, seq: int, d: StepDef, r: dict) -> Any:
         if r.get("status") != "completed":

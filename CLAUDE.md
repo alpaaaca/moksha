@@ -16,7 +16,7 @@ config's workers); Python workers
 directory deploys it to itself and redeploys on change), with code versions from what a step's
 code reaches and runtime guards in pipeline code; runs have signals, version
 markers, fan-out limits, child runs, continue_as_new, schedules and
-dataset subscriptions; `moksha start`/`replay` start them and report
+dataset subscriptions; SQL steps (`mk.sql`, DuckDB in the worker); `moksha start`/`replay` start them and report
 reuse; the SDK has a linter and testing tools. The bucket is a local
 directory or `s3://` (`bucket:` in moksha.yaml); only the server opens it,
 and workers on other machines move data through URLs it hands out. The v1 engine (compiled YAML pipelines) was
@@ -40,7 +40,7 @@ Read before larger changes:
 - [docs/deploy.md](docs/deploy.md) — container images, compose, the Helm chart
 - [docs/projects.md](docs/projects.md) — design: a repo's project file and `moksha deploy` (steps 1–3 built: the dry run, deployments, registries and secrets)
 - [docs/remote-storage.md](docs/remote-storage.md) — design: `s3://` buckets, transfer URLs for remote workers (step 1 built)
-- [docs/sql-dbt-branches.md](docs/sql-dbt-branches.md) — design: SQL steps on DuckDB, branches (runs and data versions under a name, reused across), dbt as a step per model (not built)
+- [docs/sql-dbt-branches.md](docs/sql-dbt-branches.md) — design: SQL steps on DuckDB (step 1 built: `mk.sql`), branches (runs and data versions under a name, reused across), dbt as a step per model
 
 Planning is lightweight: a design note in `docs/` when a decision needs one,
 the next milestone broken into PR-sized steps in `docs/roadmap.md`. No
@@ -144,7 +144,7 @@ go generate ./internal/api    # after changing proto/: buf lint + generate (via 
 go generate ./internal/webui  # build the web UI into the binary (needs Node; dist/ isn't committed)
 (cd ui && npm ci && npm test && npm run typecheck)   # UI tests
 (cd ui && npm run dev)        # UI dev server, proxying the API to a running moksha dev
-(cd sdk/python && uv run --no-project --with pytest --with polars --with pandas --with pyarrow --python 3.12 pytest -q)   # Python SDK, incl. against moksha dev and dataframes
+(cd sdk/python && uv run --no-project --with pytest --with polars --with pandas --with pyarrow --with duckdb --python 3.12 pytest -q)   # Python SDK, incl. against moksha dev, dataframes and SQL steps
 MOKSHA_TEST_S3=http://key:secret@127.0.0.1:9000/bucket go test ./internal/blob   # the bucket tests also against a real S3-compatible store (MinIO)
 (cd sdk/python/tests/projects/revenue && PYTHONPATH=../../../src python3 -m moksha.lint)   # lint pipeline code
 (cd site && go run . -serve 127.0.0.1:4000)   # build the website into site/dist and serve it

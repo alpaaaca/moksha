@@ -67,6 +67,29 @@ function stays callable as is, for tests. [Steps](../concepts/steps.md)
 [`mk.defaults`](#mkdefaults). `memo=` is the old name of `reuse=`: it
 still works, with a warning.
 
+## `mk.sql`
+
+```python
+mk.sql(path, inputs=None, output=None, name=None, reuse=True, deps=(),
+       timeout=None, retry=None, queue=None)
+```
+
+A step that runs the SQL query in `path` (relative to the project root) on
+DuckDB in the worker and writes the result as Parquet into a data version.
+Returns the step; pipelines call it by keyword. [SQL steps](../concepts/sql.md)
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `path` | `str` | The SQL file: `{{ input("name") }}`, `{{ partition }}` and `{{ argument }}` in it |
+| `inputs` | `dict[str, Dataset \| None]` | What each `input(...)` reads: a dataset's latest data version (of the same partition), or `None`: passed by the pipeline |
+| `output` | `Dataset` | Where the result goes; default: the implicit dataset `step:<name>` |
+| `name` | `str` | Default: the file's name without `.sql` |
+| `reuse` | as `mk.step` | Default `True` |
+| `deps`, `timeout`, `retry`, `queue` | as `mk.step` | |
+
+Called directly (in a test) it returns an `mk.SqlFrame`, which works like
+a DuckDB relation (`.fetchall()`, `.df()`, `.pl()`, `.columns`).
+
 ## `mk.defaults`
 
 ```python
@@ -211,7 +234,8 @@ mk.register_codec(name, types, write, read, describe=None)
 Teach the SDK to store another type as a data version.
 `write(value, file)` writes it as Parquet; `read(file, cls)` loads it
 (`cls` is the annotated type or `None`); `describe(value)` returns extra
-fields for the result. Later registrations win.
+fields for the result. Later registrations win. Built in: pandas,
+Polars, Arrow, and DuckDB relations (`duckdb.DuckDBPyRelation`).
 [Dataframes](../concepts/dataframes.md#other-types-mkregister_codec)
 
 ## `mk.Client`

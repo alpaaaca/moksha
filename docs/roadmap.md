@@ -34,7 +34,7 @@ that only matters at scale waits.
 | M6: Projects everywhere, native on Kubernetes | **In progress** |
 | Remote storage: object-store buckets, remote workers | **In progress** |
 | Authoring API: values, dataframes, `reuse=` | **In progress** |
-| SQL, dbt and branches | Planned |
+| SQL, dbt and branches | **In progress** |
 | Later | — |
 
 M3a → M3b → M3c are sequential; the end of M3c is the first demo. M4 and M5
@@ -549,7 +549,7 @@ by fingerprint, data versions, lineage), and a pull request gets a branch
 that builds only what it changes and says what differs from main.
 Design: [sql-dbt-branches.md](sql-dbt-branches.md). Steps, each one PR:
 
-1. **`mk.sql` on DuckDB**: DuckDB in the worker over input data versions
+1. ✅ **`mk.sql` on DuckDB**: DuckDB in the worker over input data versions
    (local files or transfer URLs), Parquet into staging; code version
    from the SQL and `deps=`; `reuse=True` by default; external access off.
 2. **Lint for SQL**: tables outside `input()`, file and URL readers,
