@@ -42,7 +42,7 @@ Read before larger changes:
 - [docs/deploy.md](docs/deploy.md) — container images, compose, the Helm chart
 - [docs/projects.md](docs/projects.md) — design: a repo's project file and `moksha deploy` (steps 1–3 built: the dry run, deployments, registries and secrets)
 - [docs/remote-storage.md](docs/remote-storage.md) — design: `s3://` buckets, transfer URLs for remote workers (step 1 built)
-- [docs/sql-dbt-branches.md](docs/sql-dbt-branches.md) — design: SQL steps on DuckDB (steps 1 and 3 built: `mk.sql`, branches in the core and catalog), branches (runs and data versions under a name, reused across), dbt as a step per model
+- [docs/sql-dbt-branches.md](docs/sql-dbt-branches.md) — design: SQL steps on DuckDB (steps 1–3 built: `mk.sql`, lint for SQL, branches in the core and catalog), branches (runs and data versions under a name, reused across), dbt as a step per model
 
 Planning is lightweight: a design note in `docs/` when a decision needs one,
 the next milestone broken into PR-sized steps in `docs/roadmap.md`. No

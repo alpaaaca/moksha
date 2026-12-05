@@ -554,7 +554,7 @@ Design: [sql-dbt-branches.md](sql-dbt-branches.md). Steps, each one PR:
 1. ✅ **`mk.sql` on DuckDB**: DuckDB in the worker over input data versions
    (local files or transfer URLs), Parquet into staging; code version
    from the SQL and `deps=`; `reuse=True` by default; external access off.
-2. **Lint for SQL**: tables outside `input()`, file and URL readers,
+2. ✅ **Lint for SQL**: tables outside `input()`, file and URL readers,
    non-deterministic functions.
 3. ✅ **Branches in the core and the catalog**: runs and data versions
    carry a branch (`StartRun.branch`, `RunStarted`, children and

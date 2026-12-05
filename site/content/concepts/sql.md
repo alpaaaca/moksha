@@ -76,6 +76,12 @@ what it is given, so moksha knows all its inputs:
   ("an input changed").
 - `reuse=False` runs it every time, for a query that calls `random()` or
   `now()`.
+- **`python -m moksha.lint`** finds these before anything runs: a table
+  that isn't an input (MK009), a file or URL read directly (MK010), and
+  `now()` or `random()` in a step that is reused (MK011), with the line in
+  the SQL file; and mistakes in the template or `inputs=` (MK008).
+  `-- noqa: MK009` on a line of SQL silences it, for a table you know
+  never changes.
 
 ## The result
 

@@ -52,9 +52,15 @@ it runs, from the source:
 | MK005 | `except:` or `except BaseException` |
 | MK006 | A step called directly instead of through `ctx.step` |
 | MK007 | `memo=`, the old name of `reuse=` |
+| MK008 | A [SQL step](sql.md)'s file or template: missing, a bad tag, `inputs=` and its `input(...)` don't agree |
+| MK009 | A SQL step reading a table that isn't an input, or more than one SELECT |
+| MK010 | A SQL step reading a file or URL directly |
+| MK011 | `now()`, `random()` and the like in a SQL step that is reused |
 
-It checks the modules in `pyproject.toml`, or the paths given; `# noqa:
-MK004` silences one line. It exits 1 if it finds anything.
+It checks the modules in `pyproject.toml`, or the paths given, and the
+SQL files of their SQL steps; `# noqa: MK004` silences one line (in SQL,
+`-- noqa: MK009`). MK009–MK011 parse the SQL with DuckDB and are skipped,
+with a note, where it isn't installed. It exits 1 if it finds anything.
 
 ## Stuck runs
 
