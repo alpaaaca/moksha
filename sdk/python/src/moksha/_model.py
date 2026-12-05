@@ -281,6 +281,12 @@ class StepDef:
         _codeversion). Computed once per process."""
         return self.version or self._computed_version
 
+    def parts(self) -> dict:
+        """What the computed code version covers, readable (--versions)."""
+        from . import _codeversion
+
+        return _codeversion.parts(self.fn, self.deps, self.name)
+
 
 PIPELINES: dict[str, PipelineDef] = {}
 STEPS: dict[str, StepDef] = {}

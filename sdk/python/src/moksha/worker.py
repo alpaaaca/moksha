@@ -209,9 +209,11 @@ class Worker:
                 out = _output.Output(path=output_dir())
                 out.path.mkdir(parents=True, exist_ok=True)
                 token = _output._current.set(out)
+            staging = _output._staging.set(lambda: out.path if out is not None else output_dir())
             try:
                 result = d.fn(**kwargs)
             finally:
+                _output._staging.reset(staging)
                 if token is not None:
                     _output._current.reset(token)
             if _codecs.for_value(result) is not None:
@@ -398,7 +400,7 @@ def print_versions() -> None:
         if d.version:
             entry["pinned"] = True
         else:
-            entry.update(_codeversion.parts(d.fn, d.deps, name))
+            entry.update(d.parts())
         out["steps"][name] = entry
     print(json.dumps(out, indent=2))
 

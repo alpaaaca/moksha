@@ -38,6 +38,7 @@ func nav() sectionList {
 			{Slug: "concepts/child-runs", Src: "site/content/concepts/child-runs.md", Title: "Runs that start runs"},
 			{Slug: "concepts/versioning", Src: "site/content/concepts/versioning.md", Title: "Changing pipeline code"},
 			{Slug: "concepts/dataframes", Src: "site/content/concepts/dataframes.md", Title: "Dataframes"},
+			{Slug: "concepts/sql", Src: "site/content/concepts/sql.md", Title: "SQL steps"},
 			{Slug: "concepts/projects", Src: "site/content/concepts/projects.md", Title: "Projects and workers"},
 		}},
 		{"Guides", []*page{

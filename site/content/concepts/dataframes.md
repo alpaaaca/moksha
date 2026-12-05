@@ -55,10 +55,10 @@ Teach the SDK another type with a **codec**:
 
 ```python
 mk.register_codec(
-    "duckdb",                                   # recorded in results as {"$frame": "duckdb"}
-    [duckdb.DuckDBPyRelation],                  # the types it writes and reads
-    write=lambda rel, file: rel.write_parquet(str(file)),
-    read=lambda file, cls: duckdb.read_parquet(str(file)),
+    "ibis",                                     # recorded in results as {"$frame": "ibis"}
+    [ibis.Table],                               # the types it writes and reads
+    write=lambda t, file: t.to_parquet(file),
+    read=lambda file, cls: ibis.read_parquet(file),
 )
 ```
 

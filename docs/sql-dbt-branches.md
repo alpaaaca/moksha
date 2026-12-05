@@ -1,7 +1,7 @@
 # SQL steps, dbt and branches
 
-> **Status:** design note, nothing built (roadmap: "SQL, dbt and
-> branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
+> **Status:** design note; step 1 (`mk.sql` on DuckDB) is built, the
+> rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
 > the bucket and transfer URLs ([remote-storage.md](remote-storage.md)),
 > deployments ([projects.md](projects.md)) and, for warehouses,
 > references ([api-simplification.md](api-simplification.md#3-spark-and-warehouses-references-not-copies)).
@@ -79,9 +79,10 @@ The step is defined in Python, so it gets a name, defaults from
 `mk.defaults` and a place in the build like every other step.
 
 **In the worker.** The SDK resolves each `{{ input(name) }}` to the files
-of the input's data version (local paths, or the transfer URLs the
-server hands out: presigned URLs, which DuckDB reads with range
-requests), substitutes `{{ partition }}` as a literal, runs the query in
+of the input's data version (local paths; a worker on another machine
+downloads them first through the transfer URLs, as for any step. Reading
+presigned URLs in place, with range requests, waits for remote-storage
+step 3), substitutes `{{ partition }}` as a literal, runs the query in
 an in-process DuckDB and writes the result as Parquet into the attempt's
 staging prefix: `COPY (<query>) TO '<staging>/part-0.parquet'`. From
 there it is an ordinary step output: committed by the server, hashed,
@@ -114,9 +115,11 @@ The exceptions are hidden inputs, which lint finds:
   `read_csv('https://…')`), or a non-deterministic function (`now()`,
   `random()`) without `reuse=False` is flagged, with the file and line.
 - **At run time** the worker runs DuckDB with external access off
-  (`enable_external_access = false`) except for the input files, so a
-  query that slipped past lint fails instead of reading something
-  moksha can't see.
+  (`enable_external_access = false`) except for the input files'
+  directories and the attempt's staging directory
+  (`allowed_directories`), extensions not loaded, and the configuration
+  locked; so a query that slipped past lint fails instead of reading
+  something moksha can't see.
 
 **Other engines.** `engine=` (`"duckdb"` by default) leaves room for
 warehouses. A warehouse query writes where the warehouse keeps its

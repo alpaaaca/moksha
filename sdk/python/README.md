@@ -288,6 +288,30 @@ def daily(ctx, day: str):
 - Needs a server with a bucket (`moksha dev` has one).
 
 
+### SQL steps
+
+`mk.sql` makes a step from a SQL file, run on DuckDB in the worker (which
+needs `duckdb`; the SDK doesn't):
+
+```python
+revenue = mk.sql("sql/daily_revenue.sql", inputs={"orders": datasets.orders},
+                 output=datasets.daily_revenue)
+
+@mk.pipeline
+def daily(ctx, day: str):
+    return ctx.step(revenue, day=day)          # by keyword
+```
+
+The SQL reads `{{ input("orders") }}` (the input's Parquet, CSV or JSON
+files), `{{ partition }}` (the output's partition value) and
+`{{ name }}` (the step's argument, as a literal). An input declared with
+a dataset is its latest data version of the same partition, looked up
+when the pipeline calls the step; one declared `None` is passed by the
+pipeline. DuckDB may read only the input files and write only the step's
+data version, so SQL steps are reused by default; their code version is
+the SQL file, `deps=` and the DuckDB version. The result is
+`data.parquet` in the data version, `{"$frame": "duckdb", …}`.
+
 ### Settings for many steps: `mk.defaults`
 
 `timeout=`, `retry=` and `queue=` are usually the same for most of a
@@ -426,7 +450,7 @@ is reported and the command exits 1.
 
 ```bash
 uv run --no-project --with pytest --python 3.12 pytest -q        # from sdk/python
-uv run --no-project --with pytest --with polars --with pandas --with pyarrow --python 3.12 pytest -q   # incl. dataframes
+uv run --no-project --with pytest --with polars --with pandas --with pyarrow --with duckdb --python 3.12 pytest -q   # incl. dataframes and SQL steps
 ```
 
 `tests/test_frames.py` is skipped without polars, pandas and pyarrow.

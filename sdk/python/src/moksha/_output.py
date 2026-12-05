@@ -7,7 +7,7 @@ import hashlib
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 @dataclass
@@ -22,6 +22,21 @@ class Output:
 
 
 _current: contextvars.ContextVar[Output | None] = contextvars.ContextVar("moksha_output", default=None)
+
+
+# Where the running step attempt's data version is staged, for steps that
+# write files themselves before they return (SQL steps); called when needed.
+_staging: contextvars.ContextVar[Callable[[], Path] | None] = contextvars.ContextVar("moksha_staging", default=None)
+
+
+def staging() -> Path | None:
+    """The running attempt's staging directory, created; None outside a worker."""
+    f = _staging.get()
+    if f is None:
+        return None
+    p = f()
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def output() -> Output:

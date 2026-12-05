@@ -58,4 +58,4 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: pytest
         working-directory: sdk/python
-        run: uv run --no-project --with pytest --with polars --with pandas --with pyarrow --python 3.12 pytest -q
+        run: uv run --no-project --with pytest --with polars --with pandas --with pyarrow --with duckdb --python 3.12 pytest -q
