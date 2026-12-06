@@ -1,7 +1,8 @@
 # SQL steps, dbt and branches
 
 > **Status:** design note; steps 1–3 (`mk.sql` on DuckDB, lint for SQL,
-> branches in the core and the catalog) are built, the rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
+> branches in the core and the catalog) and 6 (dbt on DuckDB, see "Built:
+> dbt compiles, moksha runs") are built, the rest is not (roadmap: "SQL, dbt and branches"). Builds on reuse by fingerprint ([architecture.md](architecture.md#memoization)),
 > the bucket and transfer URLs ([remote-storage.md](remote-storage.md)),
 > deployments ([projects.md](projects.md)) and, for warehouses,
 > references ([api-simplification.md](api-simplification.md#3-spark-and-warehouses-references-not-copies)).
@@ -333,7 +334,8 @@ commit protocol, single-flight.
    (`DiffBranch`); the row-level diff as `moksha.diff` in a worker; the
    CI guide.
 6. **dbt on DuckDB**: `mk.dbt.project`, a step per model, tests as steps,
-   sources mapped to datasets, `external` materialization into staging.
+   sources mapped to datasets; the compiled SQL run on moksha's DuckDB
+   (built, see above).
 7. **dbt on warehouses**: after references (api-simplification step 4);
    a schema per branch.
 8. **Web UI**: branches in the catalog and runs, the diff (with M5's
@@ -341,6 +343,28 @@ commit protocol, single-flight.
 
 1–2 are useful alone. 3–5 don't need 1, but are most convincing with
 it: a SQL change on a branch, reused upstream, diffed against main.
+
+## Built: dbt compiles, moksha runs
+
+Step 6 differs from "Where the output goes" above: the worker doesn't run
+`dbt run --select model`. dbt compiles the project (`dbt compile`, when
+the definition is loaded and the manifest is older than the project), and
+moksha runs each model's compiled SQL itself, on the locked-down DuckDB
+of `mk.sql`: an in-memory database named like dbt's, with each input (a
+model, seed or mapped source) a view over its data version's files under
+the name the compiled SQL uses. Why:
+
+- **Reuse stays safe.** A model can read only its inputs, as a SQL step
+  can; dbt's own connection could read any file or URL.
+- **Speed.** Starting dbt per model costs seconds; the query is the work.
+- **Workers need no dbt** when the compiled manifest ships with the code.
+
+What it gives up: hooks (ignored), custom materializations (every model
+is a query whose result is a data version), and introspective macros
+that query the warehouse at compile time see an empty database.
+Incremental models build in full, which also settles the open question
+below for DuckDB: they are reused like the rest. Warehouse adapters
+(step 7) will run there, through references.
 
 ## Open questions
 

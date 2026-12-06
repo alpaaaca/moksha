@@ -150,10 +150,11 @@ class SqlFrame:
         self.rows = n
 
 
-def connect(read: list[Path], write: list[Path]) -> Any:
+def connect(read: list[Path], write: list[Path], setup: Callable[[Any], None] | None = None) -> Any:
     """An in-memory DuckDB that may read the files in read's directories
     and write in write's, and nothing else, locked so a query can't change
-    that."""
+    that. setup(con), if given, runs before the lock (dbt models: in-memory
+    databases and views over their inputs)."""
     try:
         import duckdb
     except ImportError:
@@ -167,6 +168,8 @@ def connect(read: list[Path], write: list[Path]) -> Any:
     con.execute("SET enable_external_access = false")
     con.execute("SET autoinstall_known_extensions = false")
     con.execute("SET autoload_known_extensions = false")
+    if setup is not None:
+        setup(con)
     con.execute("SET lock_configuration = true")
     return con
 

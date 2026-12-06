@@ -572,9 +572,12 @@ Design: [sql-dbt-branches.md](sql-dbt-branches.md). Steps, each one PR:
    built.
 5. **`moksha diff`**: branch against main per dataset and partition, from
    the catalog; row-level diffs in a worker; a CI guide.
-6. **dbt on DuckDB**: a step per model from `manifest.json`, tests as
-   steps, sources mapped to datasets, `external` materialization into
-   staging.
+6. ✅ **dbt on DuckDB**: `mk.dbt.project`, a step per model and seed from
+   the compiled `manifest.json` (dbt compiles; moksha runs each model's
+   SQL on the locked-down DuckDB of `mk.sql`, its inputs as views with
+   the names dbt used), a tests step per model before what depends on it,
+   sources mapped to datasets, `.build` with dbt's selection syntax in
+   part; `moksha dev` redeploys on SQL and dbt project changes.
 7. **dbt on warehouses**: after references (Authoring API step 6).
 8. **Web UI**: branches and the diff (with M5's catalog).
 

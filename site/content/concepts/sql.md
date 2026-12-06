@@ -38,7 +38,8 @@ The worker needs DuckDB (`pip install duckdb`); the SDK itself doesn't.
 | `{{ partition }}` | The output's partition value, as a literal (`'2026-10-24'`) |
 | `{{ name }}` | The step's argument `name`, as a literal: strings, numbers, booleans, dates and datetimes |
 
-Nothing else: for macros, refs between models and the like, use dbt.
+Nothing else: for macros, refs between models and the like, use a
+[dbt project](dbt.md), whose models run on DuckDB the same way.
 Mistakes in the template are reported with the file and line, all at
 once, when the step is defined.
 

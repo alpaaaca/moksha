@@ -164,10 +164,24 @@ func (d *Deployer) Watch(ctx context.Context, every time.Duration) {
 	}
 }
 
+// What dbt writes inside a dbt project: not code.
+var dbtOutputs = map[string]bool{"target": true, "logs": true, "dbt_packages": true, "dbt_modules": true}
+
 // codeState is a hash of the names, sizes and modification times of the
-// files Watch looks at.
+// files Watch looks at: Python, SQL (mk.sql), pyproject.toml, the project
+// file, and in a dbt project (a directory with dbt_project.yml) every file
+// but what dbt writes there, so an edited model or seed is a new build.
 func codeState(dir, projectFile string) uint64 {
 	h := fnv.New64a()
+	var dbtRoots []string
+	inDbt := func(path string) bool {
+		for _, r := range dbtRoots {
+			if strings.HasPrefix(path, r+string(filepath.Separator)) {
+				return true
+			}
+		}
+		return false
+	}
 	_ = filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -177,9 +191,20 @@ func codeState(dir, projectFile string) uint64 {
 			if path != dir && (strings.HasPrefix(name, ".") || name == "__pycache__" || name == "node_modules" || isVenv(path)) {
 				return filepath.SkipDir
 			}
+			if dbtOutputs[name] && slices.Contains(dbtRoots, filepath.Dir(path)) {
+				return filepath.SkipDir
+			}
+			if _, err := os.Stat(filepath.Join(path, "dbt_project.yml")); err == nil {
+				dbtRoots = append(dbtRoots, path)
+			}
 			return nil
 		}
-		if !strings.HasSuffix(name, ".py") && name != "pyproject.toml" && (path != filepath.Join(dir, projectFile)) {
+		code := strings.HasSuffix(name, ".py") || strings.HasSuffix(name, ".sql") || name == "pyproject.toml" ||
+			path == filepath.Join(dir, projectFile)
+		if inDbt(path) {
+			code = !strings.HasSuffix(name, ".duckdb") && !strings.HasSuffix(name, ".wal") && !strings.HasPrefix(name, ".")
+		}
+		if !code {
 			return nil
 		}
 		info, err := e.Info()

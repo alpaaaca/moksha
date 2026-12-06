@@ -221,8 +221,10 @@ resolves inputs to the exact locations of the input data versions, so a replay r
 the same versions (while they are readable, see Commits). It runs the
 query on DuckDB and writes Parquet into staging; warehouses come with
 references. A dbt project runs as a step per model. Design, with
-branches: [sql-dbt-branches.md](sql-dbt-branches.md) (`mk.sql` and
-branches in the core are built; dbt is not).
+branches: [sql-dbt-branches.md](sql-dbt-branches.md) (`mk.sql`, branches
+in the core and dbt on DuckDB are built). A dbt project
+(`mk.dbt.project`) is a step per model: dbt compiles, and the worker runs
+each model's compiled SQL on the same DuckDB, its inputs as views.
 
 ### Branches
 
