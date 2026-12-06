@@ -1,10 +1,14 @@
 package core
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/alper/moksha/internal/history"
+	"github.com/alper/moksha/internal/state"
 )
 
 // Two projects with different code share the default queue: revenue defines
@@ -170,4 +174,66 @@ func TestANewVersionTakesTheStepsTheOldOneScheduled(t *testing.T) {
 	task, ok = h.pollAs("b2", TaskStep)
 	require.True(t, ok)
 	assert.Equal(t, "load", task.Name)
+}
+
+// When the new version takes a step the old one fingerprinted, the step
+// takes the new code's fingerprint: what it makes is reused as the new
+// code's, never the old's. A step that waited on it for the old code runs
+// itself.
+func TestATakenOverStepGetsTheNewCodesFingerprint(t *testing.T) {
+	h := newHarness(t)
+	load := Command{Kind: CommandStep, Name: "load", Args: json.RawMessage(`{"day":"2026-10-24"}`), Memo: "fingerprint"}
+	schedule := func(build string) string {
+		t.Helper()
+		id := h.startRun("weekly")
+		for { // finished steps queue their runs' replays first: they replay the same
+			task, ok := h.pollAs(build, TaskRun)
+			require.True(t, ok)
+			require.NoError(t, h.core.CompleteRunTask(h.ctx, RunTaskResult{TaskID: task.ID, BuildID: build, Commands: seqs(load)}))
+			if task.RunID == id {
+				return id
+			}
+		}
+	}
+	_, err := h.core.Deploy(h.ctx, deployReq("revenue", "b1", "weekly"))
+	require.NoError(t, err)
+	first := schedule("b1")
+	second := schedule("b1") // the same fingerprint: it waits for first's
+	old := h.stepAt(first, 1).Fingerprint
+	require.NotEmpty(t, old)
+	require.Equal(t, state.StepWaiting, h.stepAt(second, 1).Status)
+
+	_, err = h.core.Deploy(h.ctx, deployReq("revenue", "b2", "weekly")) // load's code is now "b2"
+	require.NoError(t, err)
+	task, ok := h.pollAs("b2", TaskStep)
+	require.True(t, ok)
+	require.Equal(t, first, task.RunID)
+	taken := h.stepAt(first, 1)
+	assert.NotEqual(t, old, taken.Fingerprint)
+	assert.Contains(t, string(taken.FPInputs), `"code_version":"b2"`)
+	assert.Equal(t, "code changed (b1 → b2)", taken.RunReason)
+
+	waited := h.stepAt(second, 1)
+	assert.Equal(t, state.StepScheduled, waited.Status, "it waited for b1's code, which no longer runs")
+	assert.Contains(t, waited.RunReason, "runs other code since a deploy")
+	task2, ok := h.pollAs("b2", TaskStep)
+	require.True(t, ok)
+	assert.Equal(t, second, task2.RunID)
+	assert.Equal(t, taken.Fingerprint, h.stepAt(second, 1).Fingerprint)
+	require.NoError(t, h.core.CompleteStep(h.ctx, StepResult{AttemptID: task.ID, Status: state.AttemptSucceeded, Result: json.RawMessage(`1`)}))
+	require.NoError(t, h.core.CompleteStep(h.ctx, StepResult{AttemptID: task2.ID, Status: state.AttemptSucceeded, Result: json.RawMessage(`1`)}))
+
+	// A run the new version schedules reuses it: the same code, the same fingerprint.
+	third := schedule("b2")
+	reused := h.stepAt(third, 1)
+	assert.Equal(t, taken.Fingerprint, reused.Fingerprint)
+	assert.True(t, reused.Reused)
+
+	evs, err := h.store.RunEvents(h.ctx, first)
+	require.NoError(t, err)
+	var told []string
+	for _, e := range history.Tell(evs, history.Lookup{}) {
+		told = append(told, e.Text)
+	}
+	assert.Contains(t, told, "started on b2-1, with the deployed code (b1 → b2): the version that scheduled it is gone")
 }

@@ -150,9 +150,18 @@ type stepRetryScheduledPayload struct {
 }
 
 type stepAttemptDispatchedPayload struct {
-	Seq    int    `json:"seq"`
-	Number int    `json:"number"`
-	Worker string `json:"worker"`
+	Seq    int         `json:"seq"`
+	Number int         `json:"number"`
+	Worker string      `json:"worker"`
+	Code   *codeChange `json:"code,omitempty"` // the worker's build runs other code for it (a deploy): see adoptCode
+}
+
+// codeChange: a step fingerprinted with one code version runs with another,
+// and has a new fingerprint for it.
+type codeChange struct {
+	From        string `json:"from"`
+	To          string `json:"to"`
+	Fingerprint string `json:"fingerprint"`
 }
 
 type stepAttemptFinishedPayload struct {

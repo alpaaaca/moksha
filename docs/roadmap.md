@@ -137,7 +137,8 @@ reuse.
    ✅ Routing by build: builds register their runs; workers get only the
    pipelines and steps their build defines, a step only where its code
    version matches the one it was fingerprinted with (or the project's
-   current build, after a deploy); `StartRun` refuses unknown runs.
+   current build, after a deploy, which fingerprints it again with its
+   code); `StartRun` refuses unknown runs.
    The worker reads its modules from `[tool.moksha]` in `pyproject.toml`.
    ✅ Memoized results: steps without an output can be memoized (their
    result is reused); a data version's content hash covers the step's result.

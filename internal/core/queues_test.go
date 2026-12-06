@@ -17,12 +17,12 @@ func (h *harness) queue(kind TaskKind, queue, id string) {
 	h.t.Helper()
 	h.do(func(c *Core) {
 		c.enqueue(Task{Kind: kind, ID: id, Queue: queue, RunID: "h-" + id, Name: "fn"},
-			func(c *Core, workerID string) Task {
+			func(c *Core, req PollRequest) Task {
 				typ := state.EventRunTaskDispatched
 				if kind == TaskStep {
 					typ = state.EventStepAttemptDispatched
 				}
-				c.emitRun(typ, "t", "h-"+id, id, map[string]string{"worker": workerID})
+				c.emitRun(typ, "t", "h-"+id, id, map[string]string{"worker": req.WorkerID})
 				return Task{Kind: kind, ID: id, Queue: queue, RunID: "h-" + id, Name: "fn", Args: json.RawMessage(`[1]`)}
 			})
 	})

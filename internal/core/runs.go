@@ -397,7 +397,8 @@ func (c *Core) queueRunTask(h *runState) {
 func (c *Core) enqueueRunTask(t *runTaskState) {
 	h := t.run
 	task := Task{Kind: TaskRun, ID: t.rec.ID, Queue: h.rec.Queue, RunID: h.rec.ID, Name: h.rec.Name}
-	c.enqueue(task, func(c *Core, workerID string) Task {
+	c.enqueue(task, func(c *Core, req PollRequest) Task {
+		workerID := req.WorkerID
 		t.rec.Status, t.rec.WorkerID, t.rec.DispatchedAt = state.RunTaskDispatched, workerID, ptr(c.now())
 		c.dirtyRunTask(t)
 		c.emitH(state.EventRunTaskDispatched, h, t.rec.ID, runTaskPayload{Number: t.rec.Number, Worker: workerID})
@@ -767,7 +768,9 @@ func (c *Core) queueStepAttempt(l *stepState) {
 		o := l.outputSpec()
 		task.Staging = c.cfg.Layout.StepStaging(h.rec.Tenant, o.Dataset, o.Partition, task.ID)
 	}
-	c.enqueue(task, func(c *Core, workerID string) Task {
+	c.enqueue(task, func(c *Core, req PollRequest) Task {
+		workerID := req.WorkerID
+		code := c.adoptCode(l, req.BuildID)
 		l.queued = ""
 		l.rec.Attempts++
 		l.rec.Status = state.StepDispatched
@@ -783,7 +786,7 @@ func (c *Core) queueStepAttempt(l *stepState) {
 		c.dirtyStep(l)
 		c.dirtyStepAttempt(a)
 		c.emitH(state.EventStepAttemptDispatched, h, a.rec.ID,
-			stepAttemptDispatchedPayload{Seq: l.rec.Seq, Number: a.rec.Number, Worker: workerID})
+			stepAttemptDispatchedPayload{Seq: l.rec.Seq, Number: a.rec.Number, Worker: workerID, Code: code})
 		if l.rec.Timeout > 0 {
 			c.armStepTimeout(a, l.rec.Timeout)
 		}
