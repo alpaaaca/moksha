@@ -316,6 +316,19 @@ data version, so SQL steps are reused by default; their code version is
 the SQL file, `deps=` and the DuckDB version. The result is
 `data.parquet` in the data version, `{"$frame": "duckdb", …}`.
 
+### dbt projects
+
+`mk.dbt.project("dbt/", sources={"raw.orders": datasets.orders})` makes a
+dbt project's models steps: one per model and seed (a data version of
+`<project>.<model>`, Parquet), one per model's tests, and a pipeline,
+`.build`, that runs the selected ones layer by layer
+(`ctx.run(shop.build, select="tag:daily")`). dbt compiles the project
+(`dbt compile`, when the manifest is older than its files; needs
+`dbt-duckdb`); moksha runs each model's compiled SQL on the same
+locked-down DuckDB as `mk.sql`, with its inputs (models, seeds, and
+sources mapped to datasets) as views, so a model is reused unless its
+compiled SQL or an input changed.
+
 ### Settings for many steps: `mk.defaults`
 
 `timeout=`, `retry=` and `queue=` are usually the same for most of a
@@ -454,7 +467,7 @@ is reported and the command exits 1.
 
 ```bash
 uv run --no-project --with pytest --python 3.12 pytest -q        # from sdk/python
-uv run --no-project --with pytest --with polars --with pandas --with pyarrow --with duckdb --python 3.12 pytest -q   # incl. dataframes and SQL steps
+uv run --no-project --with pytest --with polars --with pandas --with pyarrow --with duckdb --with dbt-duckdb --python 3.12 pytest -q   # incl. dataframes, SQL steps and dbt
 ```
 
 `tests/test_frames.py` is skipped without polars, pandas and pyarrow.

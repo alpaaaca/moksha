@@ -9,6 +9,7 @@ Python 3.12 or later and nothing outside the standard library.
 | [`mk.step`](#mkstep) | Decorator: a step |
 | [`mk.defaults`](#mkdefaults) | Settings for every step of a module or package |
 | [`mk.output`](#mkoutput) | The running step's output directory, meta and stats |
+| [`mk.dbt.project`](#mkdbtproject) | A dbt project's models as steps, and a pipeline that builds them |
 | [`mk.branch`](#mkbranch) | The running step's branch, `None` on main |
 | [`mk.Dataset`](#mkdataset) | A dataset a step writes |
 | [`mk.Keep`](#mkkeep) | A dataset's retention |
@@ -90,6 +91,37 @@ Returns the step; pipelines call it by keyword. [SQL steps](../concepts/sql.md)
 
 Called directly (in a test) it returns an `mk.SqlFrame`, which works like
 a DuckDB relation (`.fetchall()`, `.df()`, `.pl()`, `.columns`).
+
+## `mk.dbt.project`
+
+```python
+shop = mk.dbt.project(path, sources=None, name=None, target=None, profiles_dir=None,
+                      compile="auto", reuse=True, max_parallel=None,
+                      timeout=None, retry=None, queue=None)
+```
+
+The dbt project in `path` (relative to the project root) as steps: one
+per model and seed, one per model's tests, and a pipeline, `shop.build`,
+that runs them on DuckDB in the worker. [dbt projects](../concepts/dbt.md)
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `sources` | `dict[str, Dataset \| str]` | Each source the models read (`"source_name.table"`) → the moksha dataset (unpartitioned) whose latest data version it is |
+| `name` | `str` | Prefix of the pipeline's, steps' and datasets' names; default: the dbt project's name |
+| `target`, `profiles_dir` | `str` | dbt's, for compiling; default: `profiles.yml` in the project, else `~/.dbt` |
+| `compile` | `"auto" \| bool` | `"auto"`: `dbt compile` when `target/manifest.json` is older than the project; `True` always; `False` never |
+| `reuse`, `timeout`, `retry`, `queue` | as `mk.step` | For every step; `reuse` defaults to `True` |
+| `max_parallel` | `int` | How many steps of a layer run at once |
+
+It returns an `mk.dbt.Project`:
+
+| Attribute | Meaning |
+|---|---|
+| `build` | The pipeline: `ctx.run(shop.build, select="tag:daily", exclude="")` |
+| `steps` | Model or seed name → its step; called directly with `inputs={name: data_version}`, it returns an `mk.SqlFrame` |
+| `tests` | Model or seed name → its tests' step |
+| `datasets` | Model or seed name → its `mk.Dataset` |
+| `select(select, exclude)` | The models and seeds a selection picks, in build order |
 
 ## `mk.defaults`
 

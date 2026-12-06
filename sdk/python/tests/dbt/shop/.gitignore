@@ -1,0 +1,5 @@
+target/
+logs/
+*.duckdb
+*.wal
+.user.yml

@@ -24,9 +24,10 @@ from ._output import Output, branch, output
 from ._replay import Blocked, Ctx, Handle, RunFailed, SignalTimeout
 from ._sql import SqlFrame, sql
 from .client import Client, ConnectError
+from . import dbt  # noqa: E402 - mk.dbt.project
 
 __all__ = [
     "Blocked", "Client", "ConnectError", "Ctx", "DataVersion", "Dataset", "Handle", "Interval", "Keep",
     "NondeterminismError", "NonRetryable", "Output", "Retry", "RunFailed", "Schedule", "SignalTimeout", "StepFailed",
-    "SqlFrame", "Subscription", "branch", "defaults", "output", "pipeline", "register_codec", "sql", "step",
+    "SqlFrame", "Subscription", "branch", "dbt", "defaults", "output", "pipeline", "register_codec", "sql", "step",
 ]

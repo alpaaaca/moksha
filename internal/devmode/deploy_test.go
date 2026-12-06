@@ -31,7 +31,16 @@ func TestCodeStateSeesCodeNotData(t *testing.T) {
 		write(rel, "changed")
 		assert.Equal(t, at, codeState(dir, "moksha.yaml"), rel)
 	}
-	for _, rel := range []string{"revenue/pipelines.py", "revenue/new.py", "pyproject.toml", "moksha.yaml"} {
+	write("dbt/shop/dbt_project.yml", "name: shop")
+	at = codeState(dir, "moksha.yaml")
+	for _, rel := range []string{"dbt/shop/target/manifest.json", "dbt/shop/target/compiled/m.sql", "dbt/shop/logs/dbt.log",
+		"dbt/shop/dev.duckdb", "dbt/shop/dbt_packages/x/m.sql", "target/x.json"} {
+		write(rel, "changed")
+		assert.Equal(t, at, codeState(dir, "moksha.yaml"), rel)
+	}
+	for _, rel := range []string{"revenue/pipelines.py", "revenue/new.py", "pyproject.toml", "moksha.yaml",
+		"sql/revenue.sql", "dbt/shop/models/revenue.sql", "dbt/shop/models/schema.yml", "dbt/shop/seeds/regions.csv",
+		"dbt/shop/dbt_project.yml"} {
 		write(rel, "changed at "+time.Now().String())
 		now := codeState(dir, "moksha.yaml")
 		assert.NotEqual(t, at, now, rel)
