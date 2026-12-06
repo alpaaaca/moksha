@@ -201,7 +201,8 @@ func (t *Tx) PutStep(v Step) error {
 		ON CONFLICT (run_id, seq) DO UPDATE SET
 			status = excluded.status, attempts = excluded.attempts, retry_at = excluded.retry_at,
 			reason = excluded.reason, message = excluded.message, result_json = excluded.result_json,
-			run_reason = excluded.run_reason, reused = excluded.reused, finished_at = excluded.finished_at`,
+			run_reason = excluded.run_reason, reused = excluded.reused, finished_at = excluded.finished_at,
+			fingerprint = excluded.fingerprint, fingerprint_json = excluded.fingerprint_json`,
 		v.RunID, v.Seq, v.Name, v.Queue, string(v.Args), int64(v.Timeout), string(v.Retry),
 		string(v.Output), string(v.Inputs), v.Fingerprint, string(v.FPInputs), v.RunReason, v.Reused, v.Status,
 		v.Attempts, formatTimePtr(v.RetryAt),

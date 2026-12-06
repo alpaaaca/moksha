@@ -744,7 +744,10 @@ scheduled it): two builds can define a step of the same name with
 different code, and running the other's code under this fingerprint would
 store a data version that later runs reuse as this code's. The exception
 is a deploy: a project's current build takes the steps its replaced
-versions scheduled, since their workers stop. Projects with different
+versions scheduled, since their workers stop, and each such step is
+fingerprinted again with the new code as it is handed out (what it makes
+is reused as the new code's; a step that waited on it for the old code's
+result runs itself). The run's history says so. Projects with different
 code can therefore share queues; queues separate resources (GPU, memory),
 not codebases. `StartRun`
 refuses a run that no registered build defines. JSON that belongs to user code (arguments, results, params, event

@@ -70,13 +70,19 @@ func (c *Core) landFlight(l *stepState) {
 		}
 		return
 	}
+	c.passFlight(key, f, fmt.Sprintf("the run it waited for (run %s, step %d) %s", l.rec.RunID, l.rec.Seq, l.rec.Status))
+}
+
+// passFlight hands f, whose owner no longer runs its fingerprint, to its
+// first waiter, which runs itself (with reason); the rest wait on it.
+func (c *Core) passFlight(key string, f *flight, reason string) {
 	if len(f.waiters) == 0 {
 		return
 	}
 	next := f.waiters[0]
 	next.flight = nil
 	next.rec.Status = state.StepScheduled
-	next.rec.RunReason = fmt.Sprintf("the run it waited for (run %s, step %d) %s", l.rec.RunID, l.rec.Seq, l.rec.Status)
+	next.rec.RunReason = reason
 	c.dirtyStep(next)
 	nf := &flight{owner: next}
 	c.flights[key] = nf

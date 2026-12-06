@@ -178,7 +178,7 @@ type queuedTask struct {
 	queuedAt time.Time
 	// dispatch runs in the batch that hands the task to workerID: it records
 	// the dispatch and returns the task as the worker receives it.
-	dispatch func(c *Core, workerID string) Task
+	dispatch func(c *Core, req PollRequest) Task
 }
 
 type queueState struct {
@@ -199,9 +199,9 @@ func (c *Core) queue(name string) *queueState {
 
 // enqueue queues a task on its queue. dispatch is called when a worker takes
 // it; nil hands the task out as is.
-func (c *Core) enqueue(t Task, dispatch func(c *Core, workerID string) Task) {
+func (c *Core) enqueue(t Task, dispatch func(c *Core, req PollRequest) Task) {
 	if dispatch == nil {
-		dispatch = func(*Core, string) Task { return t }
+		dispatch = func(*Core, PollRequest) Task { return t }
 	}
 	c.queueOrder++
 	q := &queuedTask{task: t, order: c.queueOrder, queuedAt: c.now(), dispatch: dispatch}
@@ -313,7 +313,7 @@ func (c *Core) nextTask(p *poller) *queuedTask {
 }
 
 func (c *Core) handOut(p *poller, q *queuedTask) {
-	t := q.dispatch(c, p.req.WorkerID)
+	t := q.dispatch(c, p.req)
 	p.done = true // answered after commit
 	p.timer.stop()
 	c.b.replies = append(c.b.replies, func(commitErr error) {

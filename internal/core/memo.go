@@ -135,7 +135,8 @@ func (c *Core) addBuild(id string, steps map[string]string, runs []string) {
 // define a step of the same name with different code (two projects, or
 // hand-run workers), and the other's code would run under this step's
 // fingerprint, storing a data version that later runs reuse as this code's.
-// The one exception is a deploy (takesOver). Pollers without a build ID,
+// The one exception is a deploy (takesOver), and the step then takes the
+// new code's fingerprint as it is handed out (adoptCode). Pollers without a build ID,
 // and builds recorded without runs, take any run task.
 func (c *Core) canRun(build string, t Task) bool {
 	if build == "" {
@@ -159,7 +160,8 @@ func (c *Core) canRun(build string, t Task) bool {
 // project whose pipeline t's run is, so it takes the steps that the
 // project's replaced versions scheduled even where it changed their code:
 // those versions' workers finish what they run and stop, and the steps
-// mustn't wait for a worker that is gone.
+// mustn't wait for a worker that is gone. Such a step is fingerprinted
+// again with the code that runs it (adoptCode).
 func (c *Core) takesOver(build string, t Task) bool {
 	h := c.runs[t.RunID]
 	if h == nil {
@@ -171,6 +173,48 @@ func (c *Core) takesOver(build string, t Task) bool {
 		}
 	}
 	return false
+}
+
+// adoptCode gives l, as a worker of build takes it, the fingerprint of
+// build's code for it, when that is other code than it was fingerprinted
+// with: only a deploy hands it such a worker (takesOver). Under the old
+// fingerprint, what the new code makes would be reused as the old code's.
+// A flight l owned goes to its waiters (they asked for the old code), and
+// l owns a flight of its new fingerprint unless one runs already. It
+// reports the change (nil: none).
+func (c *Core) adoptCode(l *stepState, build string) *codeChange {
+	version, ok := c.builds[build][l.rec.Name]
+	if !ok || l.codeVersion == "" || version == l.codeVersion {
+		return nil
+	}
+	var fpi fingerprintInputs
+	if err := json.Unmarshal(l.rec.FPInputs, &fpi); err != nil || fpi.CodeVersion != l.codeVersion {
+		c.log.Warn("step's fingerprint inputs can't be read: it runs without a fingerprint",
+			"run", l.rec.RunID, "seq", l.rec.Seq, "err", err)
+		fpi = fingerprintInputs{} // when unsure, store nothing to reuse
+	}
+	key := flightKey(l)
+	if f := c.flights[key]; f != nil && f.owner == l {
+		delete(c.flights, key)
+		c.passFlight(key, f, fmt.Sprintf("the run it waited for (run %s, step %d) runs other code since a deploy", l.rec.RunID, l.rec.Seq))
+	}
+	change := &codeChange{From: l.codeVersion, To: version}
+	l.codeVersion = version
+	l.rec.RunReason = fmt.Sprintf("code changed (%s → %s)", change.From, change.To)
+	if fpi.Step == "" {
+		l.rec.Fingerprint, l.rec.FPInputs = "", nil
+		c.dirtyStep(l)
+		return change
+	}
+	fpi.CodeVersion = version
+	l.rec.Fingerprint = fpi.hash()
+	l.rec.FPInputs = marshalPayload(state.EventStepScheduled, fpi)
+	change.Fingerprint = l.rec.Fingerprint
+	if c.flights[flightKey(l)] == nil {
+		c.flights[flightKey(l)] = &flight{owner: l}
+	}
+	c.dirtyStep(l)
+	return change
 }
 
 // rolledOver reports whether a worker of build is one of a live project's

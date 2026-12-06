@@ -123,6 +123,10 @@ type payload struct {
 	RetryAt     time.Time       `json:"retry_at"`
 	FireAt      time.Time       `json:"fire_at"`
 	TimedOut    bool            `json:"timed_out"`
+	Code        *struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	} `json:"code"`
 }
 
 func (t *teller) tell(ev state.Event) Entry {
@@ -212,6 +216,9 @@ func (t *teller) tell(ev state.Event) Entry {
 		}
 		if p.Worker != "" {
 			text += " on " + p.Worker
+		}
+		if p.Code != nil {
+			text += fmt.Sprintf(", with the deployed code (%s → %s): the version that scheduled it is gone", p.Code.From, p.Code.To)
 		}
 		return Entry{Kind: KindStep, Seq: p.Seq, Text: text}
 	case state.EventStepAttemptFinished:
