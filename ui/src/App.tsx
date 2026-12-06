@@ -5,7 +5,7 @@ import { Icon, Logo } from "./icons";
 import { usePoll } from "./hooks";
 import { broken, useLoopRuns } from "./loops";
 import { groupLabel, usePipelines, type Pipelines } from "./pipelines";
-import { Link, useRoute, type Route } from "./router";
+import { Link, PIPELINE_TABS, useRoute, type Route } from "./router";
 import { Activity } from "./views/Activity";
 import { Home } from "./views/Home";
 import { Loops } from "./views/Loops";
@@ -41,7 +41,7 @@ export function App() {
         {route.name === "run" ? (
           <RunDetail key={route.id} id={route.id} step={route.step} />
         ) : route.name === "pipeline" ? (
-          <Pipeline run={route.run} tab={route.tab ?? "runs"} />
+          <Pipeline run={route.run} tab={route.tab ?? PIPELINE_TABS[0]} />
         ) : route.name === "runs" ? (
           <RunList key={route.group} group={route.group} />
         ) : route.name === "signals" ? (

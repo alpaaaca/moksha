@@ -37,8 +37,9 @@ and run the runs that moksha start and moksha replay start.
 In a project's directory (a moksha.yaml or moksha.project.yaml with
 kind: Project, docs/projects.md), dev deploys the project to itself in
 place: its pools' workers run python3 -m moksha.worker (--python) in that
-directory, with PYTHONPATH as it is here. When the project's Python files,
-pyproject.toml or project file change, it deploys again: the new version's
+directory, with PYTHONPATH as it is here. When the project's Python or SQL
+files, pyproject.toml, project file or a dbt project's files (not what dbt
+writes: target/, logs/) change, it deploys again: the new version's
 workers start and the old ones finish what they run. A deploy that fails
 (a syntax error) is printed, and the next change tries again.
 

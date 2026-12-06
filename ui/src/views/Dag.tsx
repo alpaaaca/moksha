@@ -46,8 +46,10 @@ export function layout(steps: Step[]): { nodes: Node[]; edges: [Node, Node][] } 
   return { nodes, edges };
 }
 
-// groupStatus is a node's status: the worst of its steps', or how far along they are.
+// groupStatus is a node's status: the worst of its steps', or how far along
+// they are; "plain" for steps that didn't run (a pipeline's planned steps).
 function groupStatus(steps: Step[]): string {
+  if (steps.every((l) => !l.status)) return "plain";
   const ss = steps.map(stepStatus);
   for (const s of ["failed", "cancelled", "retrying", "running", "waiting"]) if (ss.includes(s)) return s;
   return ss.every((s) => s === "reused") ? "reused" : "completed";
@@ -99,6 +101,7 @@ export function Dag({
         </svg>
         {nodes.map((n) => {
           const st = status.get(n.key)!;
+          const quiet = st === "plain"; // no status to show
           const one = n.steps.length === 1 ? n.steps[0] : undefined;
           const done = n.steps.filter((l) => l.status === "completed").length;
           const t = one && took(one.scheduledAt, one.finishedAt, now);
@@ -118,14 +121,14 @@ export function Dag({
               onClick={onSelect && (() => onSelect(n.steps[0].seq))}
               title={onSelect ? "show its logs" : undefined}
             >
-              <div className="dag-badge" title={plain ? "step" : st}>
-                <Icon name={plain ? "step" : st} />
+              <div className="dag-badge" title={quiet ? "step" : st}>
+                <Icon name={quiet ? "step" : st} />
               </div>
               <div className="dag-body">
                 <div className="dag-name" title={n.name}>
                   {n.name}
                 </div>
-                {!plain && (
+                {!quiet && (
                   <div className="dag-meta">
                     <Status status={st} />
                     <span className="dim small">{one ? (t === undefined ? "" : duration(t)) : `${done} of ${n.steps.length} done`}</span>
@@ -138,7 +141,7 @@ export function Dag({
                   </div>
                 )}
               </div>
-              {!plain && <Saved steps={n.steps} />}
+              {!quiet && <Saved steps={n.steps} />}
               {n.steps.length > 1 && (
                 <span className="dag-count" title={`${n.steps.length} steps of this name`}>
                   ×{n.steps.length}

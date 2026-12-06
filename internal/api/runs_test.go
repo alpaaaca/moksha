@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	mokshav1 "github.com/alper/moksha/internal/api/gen/moksha/v1"
@@ -152,6 +153,28 @@ func TestListPipelines(t *testing.T) {
 	got, err = runs.ListPipelines(ctx, connect.NewRequest(&mokshav1.ListPipelinesRequest{}))
 	require.NoError(t, err)
 	assert.Equal(t, "", got.Msg.Pipelines[0].Group)
+
+	// Steps known before it runs (a dbt project's models) come with it.
+	steps := []*mokshav1.PlannedStep{
+		{Name: "shop.stg_orders", Dataset: "shop.stg_orders"},
+		{Name: "shop.revenue", Dataset: "shop.revenue", After: []string{"shop.stg_orders"}},
+		{Name: "shop.revenue:tests", After: []string{"shop.revenue"}},
+	}
+	require.NoError(t, register("b5", &mokshav1.PipelineInfo{Pipeline: "daily", Steps: steps}))
+	got, err = runs.ListPipelines(ctx, connect.NewRequest(&mokshav1.ListPipelinesRequest{}))
+	require.NoError(t, err)
+	require.Len(t, got.Msg.Pipelines[0].Steps, 3)
+	for i, s := range got.Msg.Pipelines[0].Steps {
+		assert.True(t, proto.Equal(steps[i], s), s.Name)
+	}
+	assert.Empty(t, got.Msg.Pipelines[1].Steps)
+
+	err = register("b6", &mokshav1.PipelineInfo{Pipeline: "daily", Steps: []*mokshav1.PlannedStep{
+		{Name: "a"}, {Name: "a"}, {Name: "b", After: []string{"c"}}, {}}})
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	assert.ErrorContains(t, err, "steps[1]: a twice")
+	assert.ErrorContains(t, err, "steps[2] (b): after c, which isn't one of its steps")
+	assert.ErrorContains(t, err, "steps[3]: no name")
 }
 
 func TestListRunsAndEventLog(t *testing.T) {

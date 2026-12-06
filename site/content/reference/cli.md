@@ -29,7 +29,8 @@ says more.
 Run the whole server in this process, with the web UI and API on
 `--listen`. In a project's directory it deploys the project to itself,
 runs its workers with the code in place, and deploys again when a Python
-file, `pyproject.toml` or the project file changes. It prints each run as
+or SQL file, `pyproject.toml`, the project file or a file of a
+[dbt project](../concepts/dbt.md) changes. It prints each run as
 it goes, with what its steps print and log.
 
 | Flag | Meaning |

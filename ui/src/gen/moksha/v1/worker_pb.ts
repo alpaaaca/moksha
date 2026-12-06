@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file moksha/v1/worker.proto.
  */
 export const file_moksha_v1_worker: GenFile = /*@__PURE__*/
-  fileDesc("ChZtb2tzaGEvdjEvd29ya2VyLnByb3RvEgltb2tzaGEudjEigQMKFFJlZ2lzdGVyQnVpbGRSZXF1ZXN0EhAKCGJ1aWxkX2lkGAEgASgJEkgKDXN0ZXBfdmVyc2lvbnMYAiADKAsyMS5tb2tzaGEudjEuUmVnaXN0ZXJCdWlsZFJlcXVlc3QuU3RlcFZlcnNpb25zRW50cnkSEQoJcGlwZWxpbmVzGAMgAygJEi4KCXNjaGVkdWxlcxgEIAMoCzIbLm1va3NoYS52MS5QaXBlbGluZVNjaGVkdWxlEjYKDXN1YnNjcmlwdGlvbnMYBSADKAsyHy5tb2tzaGEudjEuUGlwZWxpbmVTdWJzY3JpcHRpb24SLQoIZGF0YXNldHMYBiADKAsyGy5tb2tzaGEudjEuRGF0YXNldFJldGVudGlvbhIuCg1waXBlbGluZV9pbmZvGAcgAygLMhcubW9rc2hhLnYxLlBpcGVsaW5lSW5mbxozChFTdGVwVmVyc2lvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBImIKDFBpcGVsaW5lSW5mbxIQCghwaXBlbGluZRgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRINCgVsb29wcxgEIAEoCBINCgVncm91cBgFIAEoCSJkChBEYXRhc2V0UmV0ZW50aW9uEgwKBG5hbWUYASABKAkSFQoNa2VlcF92ZXJzaW9ucxgCIAEoBRIrCghrZWVwX2ZvchgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiKnAQoUUGlwZWxpbmVTdWJzY3JpcHRpb24SEAoIcGlwZWxpbmUYASABKAkSEAoIZGF0YXNldHMYAiADKAkSKwoIZGVib3VuY2UYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SKwoIbWF4X3dhaXQYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SEQoJbWF4X2JhdGNoGAUgASgFImgKEFBpcGVsaW5lU2NoZWR1bGUSEAoIcGlwZWxpbmUYASABKAkSDAoEY3JvbhgCIAEoCRIQCgh0aW1lem9uZRgDIAEoCRIQCghpbnRlcnZhbBgEIAEoCRIQCghjYXRjaF91cBgFIAEoCSIXChVSZWdpc3RlckJ1aWxkUmVzcG9uc2UicgoSUG9sbFJ1blRhc2tSZXF1ZXN0EhEKCXdvcmtlcl9pZBgBIAEoCRIOCgZxdWV1ZXMYAiADKAkSJwoEd2FpdBgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIQCghidWlsZF9pZBgEIAEoCSI3ChNQb2xsUnVuVGFza1Jlc3BvbnNlEiAKBHRhc2sYASABKAsyEi5tb2tzaGEudjEuUnVuVGFzayJ8CgdSdW5UYXNrEgoKAmlkGAEgASgJEg4KBnJ1bl9pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg0KBXF1ZXVlGAQgASgJEhMKC3BhcmFtc19qc29uGAUgASgJEiMKCWV2ZW50X2xvZxgGIAMoCzIQLm1va3NoYS52MS5FdmVudCJiCgVFdmVudBILCgNzZXEYASABKAMSDAoEdHlwZRgCIAEoCRIoCgR0aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgxwYXlsb2FkX2pzb24YBCABKAki2QEKFkNvbXBsZXRlUnVuVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCRIQCghidWlsZF9pZBgCIAEoCRIkCghjb21tYW5kcxgDIAMoCzISLm1va3NoYS52MS5Db21tYW5kEiYKB291dGNvbWUYBCABKAsyFS5tb2tzaGEudjEuUnVuT3V0Y29tZRIjCgVlcnJvchgFIAEoCzIULm1va3NoYS52MS5UYXNrRXJyb3ISKQoHbWFya2VycxgGIAMoCzIYLm1va3NoYS52MS5WZXJzaW9uTWFya2VyIhkKF0NvbXBsZXRlUnVuVGFza1Jlc3BvbnNlIi4KDVZlcnNpb25NYXJrZXISDAoEbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgFIqoCCgdDb21tYW5kEgsKA3NlcRgBIAEoBRIOCgZzb3VyY2UYAiABKAkSJgoEc3RlcBgDIAEoCzIWLm1va3NoYS52MS5TdGVwQ29tbWFuZEgAEigKBXNsZWVwGAQgASgLMhcubW9rc2hhLnYxLlNsZWVwQ29tbWFuZEgAEkIKE2xhdGVzdF9kYXRhX3ZlcnNpb24YBSABKAsyIy5tb2tzaGEudjEuTGF0ZXN0RGF0YVZlcnNpb25Db21tYW5kSAASMwoLd2FpdF9zaWduYWwYBiABKAsyHC5tb2tzaGEudjEuV2FpdFNpZ25hbENvbW1hbmRIABIvCglzdGFydF9ydW4YByABKAsyGi5tb2tzaGEudjEuU3RhcnRSdW5Db21tYW5kSABCBgoEa2luZCJRCg9TdGFydFJ1bkNvbW1hbmQSDAoEbmFtZRgBIAEoCRITCgtwYXJhbXNfanNvbhgCIAEoCRIMCgR3YWl0GAMgASgIEg0KBXF1ZXVlGAQgASgJIk0KEVdhaXRTaWduYWxDb21tYW5kEgwKBG5hbWUYASABKAkSKgoHdGltZW91dBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiI+ChhMYXRlc3REYXRhVmVyc2lvbkNvbW1hbmQSDwoHZGF0YXNldBgBIAEoCRIRCglwYXJ0aXRpb24YAiABKAkikAIKC1N0ZXBDb21tYW5kEgwKBG5hbWUYASABKAkSDQoFcXVldWUYAiABKAkSEQoJYXJnc19qc29uGAMgASgJEioKB3RpbWVvdXQYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJQoFcmV0cnkYBSABKAsyFi5tb2tzaGEudjEuUmV0cnlQb2xpY3kSIQoGb3V0cHV0GAYgASgLMhEubW9rc2hhLnYxLk91dHB1dBIjCgZpbnB1dHMYByADKAsyEy5tb2tzaGEudjEuSW5wdXRSZWYSDAoEbWVtbxgIIAEoCRIoCgZsaW1pdHMYCSADKAsyGC5tb2tzaGEudjEuUGFyYWxsZWxMaW1pdCIrCg1QYXJhbGxlbExpbWl0Eg0KBWdyb3VwGAEgASgJEgsKA21heBgCIAEoBSI7CgxTbGVlcENvbW1hbmQSKwoIZHVyYXRpb24YASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24igQEKC1JldHJ5UG9saWN5Eg0KBWxpbWl0GAEgASgFEg8KB2JhY2tvZmYYAiABKAkSKgoHaW5pdGlhbBgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhImCgNtYXgYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24iQwoGT3V0cHV0Eg8KB2RhdGFzZXQYASABKAkSEQoJcGFydGl0aW9uGAIgASgJEhUKDXBhcnRpdGlvbl9rZXkYAyABKAkiQAoISW5wdXRSZWYSDAoEbmFtZRgBIAEoCRIUCgxkYXRhX3ZlcnNpb24YAiABKAkSEAoIbG9jYXRpb24YAyABKAki5gEKClJ1bk91dGNvbWUSLAoGc3RhdHVzGAEgASgOMhwubW9rc2hhLnYxLlJ1bk91dGNvbWUuU3RhdHVzEhMKC3Jlc3VsdF9qc29uGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIPCgdtZXNzYWdlGAQgASgJEhMKC3BhcmFtc19qc29uGAUgASgJIl8KBlN0YXR1cxIWChJTVEFUVVNfVU5TUEVDSUZJRUQQABIUChBTVEFUVVNfQ09NUExFVEVEEAESEQoNU1RBVFVTX0ZBSUxFRBACEhQKEFNUQVRVU19DT05USU5VRUQQAyIsCglUYXNrRXJyb3ISDgoGcmVhc29uGAEgASgJEg8KB21lc3NhZ2UYAiABKAkicwoTUG9sbFN0ZXBUYXNrUmVxdWVzdBIRCgl3b3JrZXJfaWQYASABKAkSDgoGcXVldWVzGAIgAygJEicKBHdhaXQYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SEAoIYnVpbGRfaWQYBCABKAkiOQoUUG9sbFN0ZXBUYXNrUmVzcG9uc2USIQoEdGFzaxgBIAEoCzITLm1va3NoYS52MS5TdGVwVGFzayLvAQoIU3RlcFRhc2sSCgoCaWQYASABKAkSDgoGcnVuX2lkGAIgASgJEgsKA3NlcRgDIAEoBRIMCgRuYW1lGAQgASgJEg0KBXF1ZXVlGAUgASgJEhEKCWFyZ3NfanNvbhgGIAEoCRIhCgZvdXRwdXQYByABKAsyES5tb2tzaGEudjEuT3V0cHV0Eg8KB3N0YWdpbmcYCCABKAkSIwoGaW5wdXRzGAkgAygLMhMubW9rc2hhLnYxLklucHV0UmVmEg4KBmJ1Y2tldBgKIAEoCRIRCglidWNrZXRfaWQYCyABKAkSDgoGYnJhbmNoGAwgASgJIqICChdDb21wbGV0ZVN0ZXBUYXNrUmVxdWVzdBISCgphdHRlbXB0X2lkGAEgASgJEjkKBnN0YXR1cxgCIAEoDjIpLm1va3NoYS52MS5Db21wbGV0ZVN0ZXBUYXNrUmVxdWVzdC5TdGF0dXMSEwoLcmVzdWx0X2pzb24YAyABKAkSDgoGcmVhc29uGAQgASgJEg8KB21lc3NhZ2UYBSABKAkSEAoIbm9fcmV0cnkYBiABKAgSJQoGb3V0cHV0GAcgASgLMhUubW9rc2hhLnYxLlN0ZXBPdXRwdXQiSQoGU3RhdHVzEhYKElNUQVRVU19VTlNQRUNJRklFRBAAEhQKEFNUQVRVU19TVUNDRUVERUQQARIRCg1TVEFUVVNfRkFJTEVEEAIiUwoKU3RlcE91dHB1dBIeCgVmaWxlcxgBIAMoCzIPLm1va3NoYS52MS5GaWxlEhIKCnN0YXRzX2pzb24YAiABKAkSEQoJbWV0YV9qc29uGAMgASgJIjIKBEZpbGUSDAoEcGF0aBgBIAEoCRIMCgRzaXplGAIgASgDEg4KBnNoYTI1NhgDIAEoCSIaChhDb21wbGV0ZVN0ZXBUYXNrUmVzcG9uc2UiNwoQSGVhcnRiZWF0UmVxdWVzdBIRCgl3b3JrZXJfaWQYASABKAkSEAoIdGFza19pZHMYAiADKAkiIQoRSGVhcnRiZWF0UmVzcG9uc2USDAoEc3RvcBgBIAMoCSKIAQoIVHJhbnNmZXISDAoEcGF0aBgBIAEoCRILCgN1cmwYAiABKAkSMQoHaGVhZGVycxgDIAMoCzIgLm1va3NoYS52MS5UcmFuc2Zlci5IZWFkZXJzRW50cnkaLgoMSGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiSgoUR2V0VXBsb2FkVVJMc1JlcXVlc3QSEgoKYXR0ZW1wdF9pZBgBIAEoCRIeCgVmaWxlcxgCIAMoCzIPLm1va3NoYS52MS5GaWxlIjsKFUdldFVwbG9hZFVSTHNSZXNwb25zZRIiCgVmaWxlcxgBIAMoCzITLm1va3NoYS52MS5UcmFuc2ZlciJCChZHZXREb3dubG9hZFVSTHNSZXF1ZXN0EhIKCmF0dGVtcHRfaWQYASABKAkSFAoMZGF0YV92ZXJzaW9uGAIgASgJIlQKF0dldERvd25sb2FkVVJMc1Jlc3BvbnNlEhUKDW1hbmlmZXN0X2pzb24YASABKAkSIgoFZmlsZXMYAiADKAsyEy5tb2tzaGEudjEuVHJhbnNmZXIyrwUKDVdvcmtlclNlcnZpY2USUgoNUmVnaXN0ZXJCdWlsZBIfLm1va3NoYS52MS5SZWdpc3RlckJ1aWxkUmVxdWVzdBogLm1va3NoYS52MS5SZWdpc3RlckJ1aWxkUmVzcG9uc2USTAoLUG9sbFJ1blRhc2sSHS5tb2tzaGEudjEuUG9sbFJ1blRhc2tSZXF1ZXN0Gh4ubW9rc2hhLnYxLlBvbGxSdW5UYXNrUmVzcG9uc2USWAoPQ29tcGxldGVSdW5UYXNrEiEubW9rc2hhLnYxLkNvbXBsZXRlUnVuVGFza1JlcXVlc3QaIi5tb2tzaGEudjEuQ29tcGxldGVSdW5UYXNrUmVzcG9uc2USTwoMUG9sbFN0ZXBUYXNrEh4ubW9rc2hhLnYxLlBvbGxTdGVwVGFza1JlcXVlc3QaHy5tb2tzaGEudjEuUG9sbFN0ZXBUYXNrUmVzcG9uc2USWwoQQ29tcGxldGVTdGVwVGFzaxIiLm1va3NoYS52MS5Db21wbGV0ZVN0ZXBUYXNrUmVxdWVzdBojLm1va3NoYS52MS5Db21wbGV0ZVN0ZXBUYXNrUmVzcG9uc2USRgoJSGVhcnRiZWF0EhsubW9rc2hhLnYxLkhlYXJ0YmVhdFJlcXVlc3QaHC5tb2tzaGEudjEuSGVhcnRiZWF0UmVzcG9uc2USUgoNR2V0VXBsb2FkVVJMcxIfLm1va3NoYS52MS5HZXRVcGxvYWRVUkxzUmVxdWVzdBogLm1va3NoYS52MS5HZXRVcGxvYWRVUkxzUmVzcG9uc2USWAoPR2V0RG93bmxvYWRVUkxzEiEubW9rc2hhLnYxLkdldERvd25sb2FkVVJMc1JlcXVlc3QaIi5tb2tzaGEudjEuR2V0RG93bmxvYWRVUkxzUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9hbHBlci9tb2tzaGEvaW50ZXJuYWwvYXBpL2dlbi9tb2tzaGEvdjE7bW9rc2hhdjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("ChZtb2tzaGEvdjEvd29ya2VyLnByb3RvEgltb2tzaGEudjEigQMKFFJlZ2lzdGVyQnVpbGRSZXF1ZXN0EhAKCGJ1aWxkX2lkGAEgASgJEkgKDXN0ZXBfdmVyc2lvbnMYAiADKAsyMS5tb2tzaGEudjEuUmVnaXN0ZXJCdWlsZFJlcXVlc3QuU3RlcFZlcnNpb25zRW50cnkSEQoJcGlwZWxpbmVzGAMgAygJEi4KCXNjaGVkdWxlcxgEIAMoCzIbLm1va3NoYS52MS5QaXBlbGluZVNjaGVkdWxlEjYKDXN1YnNjcmlwdGlvbnMYBSADKAsyHy5tb2tzaGEudjEuUGlwZWxpbmVTdWJzY3JpcHRpb24SLQoIZGF0YXNldHMYBiADKAsyGy5tb2tzaGEudjEuRGF0YXNldFJldGVudGlvbhIuCg1waXBlbGluZV9pbmZvGAcgAygLMhcubW9rc2hhLnYxLlBpcGVsaW5lSW5mbxozChFTdGVwVmVyc2lvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIokBCgxQaXBlbGluZUluZm8SEAoIcGlwZWxpbmUYASABKAkSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDQoFbG9vcHMYBCABKAgSDQoFZ3JvdXAYBSABKAkSJQoFc3RlcHMYBiADKAsyFi5tb2tzaGEudjEuUGxhbm5lZFN0ZXAiOwoLUGxhbm5lZFN0ZXASDAoEbmFtZRgBIAEoCRIPCgdkYXRhc2V0GAIgASgJEg0KBWFmdGVyGAMgAygJImQKEERhdGFzZXRSZXRlbnRpb24SDAoEbmFtZRgBIAEoCRIVCg1rZWVwX3ZlcnNpb25zGAIgASgFEisKCGtlZXBfZm9yGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIqcBChRQaXBlbGluZVN1YnNjcmlwdGlvbhIQCghwaXBlbGluZRgBIAEoCRIQCghkYXRhc2V0cxgCIAMoCRIrCghkZWJvdW5jZRgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIrCghtYXhfd2FpdBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIRCgltYXhfYmF0Y2gYBSABKAUiaAoQUGlwZWxpbmVTY2hlZHVsZRIQCghwaXBlbGluZRgBIAEoCRIMCgRjcm9uGAIgASgJEhAKCHRpbWV6b25lGAMgASgJEhAKCGludGVydmFsGAQgASgJEhAKCGNhdGNoX3VwGAUgASgJIhcKFVJlZ2lzdGVyQnVpbGRSZXNwb25zZSJyChJQb2xsUnVuVGFza1JlcXVlc3QSEQoJd29ya2VyX2lkGAEgASgJEg4KBnF1ZXVlcxgCIAMoCRInCgR3YWl0GAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhAKCGJ1aWxkX2lkGAQgASgJIjcKE1BvbGxSdW5UYXNrUmVzcG9uc2USIAoEdGFzaxgBIAEoCzISLm1va3NoYS52MS5SdW5UYXNrInwKB1J1blRhc2sSCgoCaWQYASABKAkSDgoGcnVuX2lkGAIgASgJEgwKBG5hbWUYAyABKAkSDQoFcXVldWUYBCABKAkSEwoLcGFyYW1zX2pzb24YBSABKAkSIwoJZXZlbnRfbG9nGAYgAygLMhAubW9rc2hhLnYxLkV2ZW50ImIKBUV2ZW50EgsKA3NlcRgBIAEoAxIMCgR0eXBlGAIgASgJEigKBHRpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhQKDHBheWxvYWRfanNvbhgEIAEoCSLZAQoWQ29tcGxldGVSdW5UYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJEhAKCGJ1aWxkX2lkGAIgASgJEiQKCGNvbW1hbmRzGAMgAygLMhIubW9rc2hhLnYxLkNvbW1hbmQSJgoHb3V0Y29tZRgEIAEoCzIVLm1va3NoYS52MS5SdW5PdXRjb21lEiMKBWVycm9yGAUgASgLMhQubW9rc2hhLnYxLlRhc2tFcnJvchIpCgdtYXJrZXJzGAYgAygLMhgubW9rc2hhLnYxLlZlcnNpb25NYXJrZXIiGQoXQ29tcGxldGVSdW5UYXNrUmVzcG9uc2UiLgoNVmVyc2lvbk1hcmtlchIMCgRuYW1lGAEgASgJEg8KB3ZlcnNpb24YAiABKAUiqgIKB0NvbW1hbmQSCwoDc2VxGAEgASgFEg4KBnNvdXJjZRgCIAEoCRImCgRzdGVwGAMgASgLMhYubW9rc2hhLnYxLlN0ZXBDb21tYW5kSAASKAoFc2xlZXAYBCABKAsyFy5tb2tzaGEudjEuU2xlZXBDb21tYW5kSAASQgoTbGF0ZXN0X2RhdGFfdmVyc2lvbhgFIAEoCzIjLm1va3NoYS52MS5MYXRlc3REYXRhVmVyc2lvbkNvbW1hbmRIABIzCgt3YWl0X3NpZ25hbBgGIAEoCzIcLm1va3NoYS52MS5XYWl0U2lnbmFsQ29tbWFuZEgAEi8KCXN0YXJ0X3J1bhgHIAEoCzIaLm1va3NoYS52MS5TdGFydFJ1bkNvbW1hbmRIAEIGCgRraW5kIlEKD1N0YXJ0UnVuQ29tbWFuZBIMCgRuYW1lGAEgASgJEhMKC3BhcmFtc19qc29uGAIgASgJEgwKBHdhaXQYAyABKAgSDQoFcXVldWUYBCABKAkiTQoRV2FpdFNpZ25hbENvbW1hbmQSDAoEbmFtZRgBIAEoCRIqCgd0aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIj4KGExhdGVzdERhdGFWZXJzaW9uQ29tbWFuZBIPCgdkYXRhc2V0GAEgASgJEhEKCXBhcnRpdGlvbhgCIAEoCSKQAgoLU3RlcENvbW1hbmQSDAoEbmFtZRgBIAEoCRINCgVxdWV1ZRgCIAEoCRIRCglhcmdzX2pzb24YAyABKAkSKgoHdGltZW91dBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIlCgVyZXRyeRgFIAEoCzIWLm1va3NoYS52MS5SZXRyeVBvbGljeRIhCgZvdXRwdXQYBiABKAsyES5tb2tzaGEudjEuT3V0cHV0EiMKBmlucHV0cxgHIAMoCzITLm1va3NoYS52MS5JbnB1dFJlZhIMCgRtZW1vGAggASgJEigKBmxpbWl0cxgJIAMoCzIYLm1va3NoYS52MS5QYXJhbGxlbExpbWl0IisKDVBhcmFsbGVsTGltaXQSDQoFZ3JvdXAYASABKAkSCwoDbWF4GAIgASgFIjsKDFNsZWVwQ29tbWFuZBIrCghkdXJhdGlvbhgBIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiKBAQoLUmV0cnlQb2xpY3kSDQoFbGltaXQYASABKAUSDwoHYmFja29mZhgCIAEoCRIqCgdpbml0aWFsGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEiYKA21heBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJDCgZPdXRwdXQSDwoHZGF0YXNldBgBIAEoCRIRCglwYXJ0aXRpb24YAiABKAkSFQoNcGFydGl0aW9uX2tleRgDIAEoCSJACghJbnB1dFJlZhIMCgRuYW1lGAEgASgJEhQKDGRhdGFfdmVyc2lvbhgCIAEoCRIQCghsb2NhdGlvbhgDIAEoCSLmAQoKUnVuT3V0Y29tZRIsCgZzdGF0dXMYASABKA4yHC5tb2tzaGEudjEuUnVuT3V0Y29tZS5TdGF0dXMSEwoLcmVzdWx0X2pzb24YAiABKAkSDgoGcmVhc29uGAMgASgJEg8KB21lc3NhZ2UYBCABKAkSEwoLcGFyYW1zX2pzb24YBSABKAkiXwoGU3RhdHVzEhYKElNUQVRVU19VTlNQRUNJRklFRBAAEhQKEFNUQVRVU19DT01QTEVURUQQARIRCg1TVEFUVVNfRkFJTEVEEAISFAoQU1RBVFVTX0NPTlRJTlVFRBADIiwKCVRhc2tFcnJvchIOCgZyZWFzb24YASABKAkSDwoHbWVzc2FnZRgCIAEoCSJzChNQb2xsU3RlcFRhc2tSZXF1ZXN0EhEKCXdvcmtlcl9pZBgBIAEoCRIOCgZxdWV1ZXMYAiADKAkSJwoEd2FpdBgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIQCghidWlsZF9pZBgEIAEoCSI5ChRQb2xsU3RlcFRhc2tSZXNwb25zZRIhCgR0YXNrGAEgASgLMhMubW9rc2hhLnYxLlN0ZXBUYXNrIu8BCghTdGVwVGFzaxIKCgJpZBgBIAEoCRIOCgZydW5faWQYAiABKAkSCwoDc2VxGAMgASgFEgwKBG5hbWUYBCABKAkSDQoFcXVldWUYBSABKAkSEQoJYXJnc19qc29uGAYgASgJEiEKBm91dHB1dBgHIAEoCzIRLm1va3NoYS52MS5PdXRwdXQSDwoHc3RhZ2luZxgIIAEoCRIjCgZpbnB1dHMYCSADKAsyEy5tb2tzaGEudjEuSW5wdXRSZWYSDgoGYnVja2V0GAogASgJEhEKCWJ1Y2tldF9pZBgLIAEoCRIOCgZicmFuY2gYDCABKAkiogIKF0NvbXBsZXRlU3RlcFRhc2tSZXF1ZXN0EhIKCmF0dGVtcHRfaWQYASABKAkSOQoGc3RhdHVzGAIgASgOMikubW9rc2hhLnYxLkNvbXBsZXRlU3RlcFRhc2tSZXF1ZXN0LlN0YXR1cxITCgtyZXN1bHRfanNvbhgDIAEoCRIOCgZyZWFzb24YBCABKAkSDwoHbWVzc2FnZRgFIAEoCRIQCghub19yZXRyeRgGIAEoCBIlCgZvdXRwdXQYByABKAsyFS5tb2tzaGEudjEuU3RlcE91dHB1dCJJCgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASFAoQU1RBVFVTX1NVQ0NFRURFRBABEhEKDVNUQVRVU19GQUlMRUQQAiJTCgpTdGVwT3V0cHV0Eh4KBWZpbGVzGAEgAygLMg8ubW9rc2hhLnYxLkZpbGUSEgoKc3RhdHNfanNvbhgCIAEoCRIRCgltZXRhX2pzb24YAyABKAkiMgoERmlsZRIMCgRwYXRoGAEgASgJEgwKBHNpemUYAiABKAMSDgoGc2hhMjU2GAMgASgJIhoKGENvbXBsZXRlU3RlcFRhc2tSZXNwb25zZSI3ChBIZWFydGJlYXRSZXF1ZXN0EhEKCXdvcmtlcl9pZBgBIAEoCRIQCgh0YXNrX2lkcxgCIAMoCSIhChFIZWFydGJlYXRSZXNwb25zZRIMCgRzdG9wGAEgAygJIogBCghUcmFuc2ZlchIMCgRwYXRoGAEgASgJEgsKA3VybBgCIAEoCRIxCgdoZWFkZXJzGAMgAygLMiAubW9rc2hhLnYxLlRyYW5zZmVyLkhlYWRlcnNFbnRyeRouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJKChRHZXRVcGxvYWRVUkxzUmVxdWVzdBISCgphdHRlbXB0X2lkGAEgASgJEh4KBWZpbGVzGAIgAygLMg8ubW9rc2hhLnYxLkZpbGUiOwoVR2V0VXBsb2FkVVJMc1Jlc3BvbnNlEiIKBWZpbGVzGAEgAygLMhMubW9rc2hhLnYxLlRyYW5zZmVyIkIKFkdldERvd25sb2FkVVJMc1JlcXVlc3QSEgoKYXR0ZW1wdF9pZBgBIAEoCRIUCgxkYXRhX3ZlcnNpb24YAiABKAkiVAoXR2V0RG93bmxvYWRVUkxzUmVzcG9uc2USFQoNbWFuaWZlc3RfanNvbhgBIAEoCRIiCgVmaWxlcxgCIAMoCzITLm1va3NoYS52MS5UcmFuc2ZlcjKvBQoNV29ya2VyU2VydmljZRJSCg1SZWdpc3RlckJ1aWxkEh8ubW9rc2hhLnYxLlJlZ2lzdGVyQnVpbGRSZXF1ZXN0GiAubW9rc2hhLnYxLlJlZ2lzdGVyQnVpbGRSZXNwb25zZRJMCgtQb2xsUnVuVGFzaxIdLm1va3NoYS52MS5Qb2xsUnVuVGFza1JlcXVlc3QaHi5tb2tzaGEudjEuUG9sbFJ1blRhc2tSZXNwb25zZRJYCg9Db21wbGV0ZVJ1blRhc2sSIS5tb2tzaGEudjEuQ29tcGxldGVSdW5UYXNrUmVxdWVzdBoiLm1va3NoYS52MS5Db21wbGV0ZVJ1blRhc2tSZXNwb25zZRJPCgxQb2xsU3RlcFRhc2sSHi5tb2tzaGEudjEuUG9sbFN0ZXBUYXNrUmVxdWVzdBofLm1va3NoYS52MS5Qb2xsU3RlcFRhc2tSZXNwb25zZRJbChBDb21wbGV0ZVN0ZXBUYXNrEiIubW9rc2hhLnYxLkNvbXBsZXRlU3RlcFRhc2tSZXF1ZXN0GiMubW9rc2hhLnYxLkNvbXBsZXRlU3RlcFRhc2tSZXNwb25zZRJGCglIZWFydGJlYXQSGy5tb2tzaGEudjEuSGVhcnRiZWF0UmVxdWVzdBocLm1va3NoYS52MS5IZWFydGJlYXRSZXNwb25zZRJSCg1HZXRVcGxvYWRVUkxzEh8ubW9rc2hhLnYxLkdldFVwbG9hZFVSTHNSZXF1ZXN0GiAubW9rc2hhLnYxLkdldFVwbG9hZFVSTHNSZXNwb25zZRJYCg9HZXREb3dubG9hZFVSTHMSIS5tb2tzaGEudjEuR2V0RG93bmxvYWRVUkxzUmVxdWVzdBoiLm1va3NoYS52MS5HZXREb3dubG9hZFVSTHNSZXNwb25zZUI9WjtnaXRodWIuY29tL2FscGVyL21va3NoYS9pbnRlcm5hbC9hcGkvZ2VuL21va3NoYS92MTttb2tzaGF2MWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message moksha.v1.RegisterBuildRequest
@@ -113,6 +113,15 @@ export type PipelineInfo = Message<"moksha.v1.PipelineInfo"> & {
    * @generated from field: string group = 5;
    */
   group: string;
+
+  /**
+   * Its steps when they are known before it runs (a dbt project's models),
+   * for the web UI to draw before any run; empty for pipelines whose code
+   * decides its steps as it runs.
+   *
+   * @generated from field: repeated moksha.v1.PlannedStep steps = 6;
+   */
+  steps: PlannedStep[];
 };
 
 /**
@@ -121,6 +130,39 @@ export type PipelineInfo = Message<"moksha.v1.PipelineInfo"> & {
  */
 export const PipelineInfoSchema: GenMessage<PipelineInfo> = /*@__PURE__*/
   messageDesc(file_moksha_v1_worker, 1);
+
+/**
+ * PlannedStep is a step a pipeline runs, known before it runs.
+ *
+ * @generated from message moksha.v1.PlannedStep
+ */
+export type PlannedStep = Message<"moksha.v1.PlannedStep"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The dataset it writes; empty: none.
+   *
+   * @generated from field: string dataset = 2;
+   */
+  dataset: string;
+
+  /**
+   * The steps (by name, among the pipeline's) whose data it reads.
+   *
+   * @generated from field: repeated string after = 3;
+   */
+  after: string[];
+};
+
+/**
+ * Describes the message moksha.v1.PlannedStep.
+ * Use `create(PlannedStepSchema)` to create a new message.
+ */
+export const PlannedStepSchema: GenMessage<PlannedStep> = /*@__PURE__*/
+  messageDesc(file_moksha_v1_worker, 2);
 
 /**
  * DatasetRetention keeps, per partition, the latest data version and those among
@@ -154,7 +196,7 @@ export type DatasetRetention = Message<"moksha.v1.DatasetRetention"> & {
  * Use `create(DatasetRetentionSchema)` to create a new message.
  */
 export const DatasetRetentionSchema: GenMessage<DatasetRetention> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 2);
+  messageDesc(file_moksha_v1_worker, 3);
 
 /**
  * PipelineSubscription starts a run of a pipeline with the data versions
@@ -201,7 +243,7 @@ export type PipelineSubscription = Message<"moksha.v1.PipelineSubscription"> & {
  * Use `create(PipelineSubscriptionSchema)` to create a new message.
  */
 export const PipelineSubscriptionSchema: GenMessage<PipelineSubscription> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 3);
+  messageDesc(file_moksha_v1_worker, 4);
 
 /**
  * @generated from message moksha.v1.PipelineSchedule
@@ -247,7 +289,7 @@ export type PipelineSchedule = Message<"moksha.v1.PipelineSchedule"> & {
  * Use `create(PipelineScheduleSchema)` to create a new message.
  */
 export const PipelineScheduleSchema: GenMessage<PipelineSchedule> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 4);
+  messageDesc(file_moksha_v1_worker, 5);
 
 /**
  * @generated from message moksha.v1.RegisterBuildResponse
@@ -260,7 +302,7 @@ export type RegisterBuildResponse = Message<"moksha.v1.RegisterBuildResponse"> &
  * Use `create(RegisterBuildResponseSchema)` to create a new message.
  */
 export const RegisterBuildResponseSchema: GenMessage<RegisterBuildResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 5);
+  messageDesc(file_moksha_v1_worker, 6);
 
 /**
  * @generated from message moksha.v1.PollRunTaskRequest
@@ -298,7 +340,7 @@ export type PollRunTaskRequest = Message<"moksha.v1.PollRunTaskRequest"> & {
  * Use `create(PollRunTaskRequestSchema)` to create a new message.
  */
 export const PollRunTaskRequestSchema: GenMessage<PollRunTaskRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 6);
+  messageDesc(file_moksha_v1_worker, 7);
 
 /**
  * @generated from message moksha.v1.PollRunTaskResponse
@@ -317,7 +359,7 @@ export type PollRunTaskResponse = Message<"moksha.v1.PollRunTaskResponse"> & {
  * Use `create(PollRunTaskResponseSchema)` to create a new message.
  */
 export const PollRunTaskResponseSchema: GenMessage<PollRunTaskResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 7);
+  messageDesc(file_moksha_v1_worker, 8);
 
 /**
  * @generated from message moksha.v1.RunTask
@@ -366,7 +408,7 @@ export type RunTask = Message<"moksha.v1.RunTask"> & {
  * Use `create(RunTaskSchema)` to create a new message.
  */
 export const RunTaskSchema: GenMessage<RunTask> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 8);
+  messageDesc(file_moksha_v1_worker, 9);
 
 /**
  * @generated from message moksha.v1.Event
@@ -398,7 +440,7 @@ export type Event = Message<"moksha.v1.Event"> & {
  * Use `create(EventSchema)` to create a new message.
  */
 export const EventSchema: GenMessage<Event> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 9);
+  messageDesc(file_moksha_v1_worker, 10);
 
 /**
  * @generated from message moksha.v1.CompleteRunTaskRequest
@@ -453,7 +495,7 @@ export type CompleteRunTaskRequest = Message<"moksha.v1.CompleteRunTaskRequest">
  * Use `create(CompleteRunTaskRequestSchema)` to create a new message.
  */
 export const CompleteRunTaskRequestSchema: GenMessage<CompleteRunTaskRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 10);
+  messageDesc(file_moksha_v1_worker, 11);
 
 /**
  * @generated from message moksha.v1.CompleteRunTaskResponse
@@ -466,7 +508,7 @@ export type CompleteRunTaskResponse = Message<"moksha.v1.CompleteRunTaskResponse
  * Use `create(CompleteRunTaskResponseSchema)` to create a new message.
  */
 export const CompleteRunTaskResponseSchema: GenMessage<CompleteRunTaskResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 11);
+  messageDesc(file_moksha_v1_worker, 12);
 
 /**
  * VersionMarker is which version of a change a run takes. Markers are kept
@@ -492,7 +534,7 @@ export type VersionMarker = Message<"moksha.v1.VersionMarker"> & {
  * Use `create(VersionMarkerSchema)` to create a new message.
  */
 export const VersionMarkerSchema: GenMessage<VersionMarker> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 12);
+  messageDesc(file_moksha_v1_worker, 13);
 
 /**
  * @generated from message moksha.v1.Command
@@ -551,7 +593,7 @@ export type Command = Message<"moksha.v1.Command"> & {
  * Use `create(CommandSchema)` to create a new message.
  */
 export const CommandSchema: GenMessage<Command> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 13);
+  messageDesc(file_moksha_v1_worker, 14);
 
 /**
  * StartRunCommand starts another run (a child) at once. The event log
@@ -594,7 +636,7 @@ export type StartRunCommand = Message<"moksha.v1.StartRunCommand"> & {
  * Use `create(StartRunCommandSchema)` to create a new message.
  */
 export const StartRunCommandSchema: GenMessage<StartRunCommand> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 14);
+  messageDesc(file_moksha_v1_worker, 15);
 
 /**
  * WaitSignalCommand waits for a signal by name. The event log answers it with
@@ -621,7 +663,7 @@ export type WaitSignalCommand = Message<"moksha.v1.WaitSignalCommand"> & {
  * Use `create(WaitSignalCommandSchema)` to create a new message.
  */
 export const WaitSignalCommandSchema: GenMessage<WaitSignalCommand> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 15);
+  messageDesc(file_moksha_v1_worker, 16);
 
 /**
  * LatestDataVersionCommand asks for a dataset partition's newest committed
@@ -647,7 +689,7 @@ export type LatestDataVersionCommand = Message<"moksha.v1.LatestDataVersionComma
  * Use `create(LatestDataVersionCommandSchema)` to create a new message.
  */
 export const LatestDataVersionCommandSchema: GenMessage<LatestDataVersionCommand> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 16);
+  messageDesc(file_moksha_v1_worker, 17);
 
 /**
  * @generated from message moksha.v1.StepCommand
@@ -717,7 +759,7 @@ export type StepCommand = Message<"moksha.v1.StepCommand"> & {
  * Use `create(StepCommandSchema)` to create a new message.
  */
 export const StepCommandSchema: GenMessage<StepCommand> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 17);
+  messageDesc(file_moksha_v1_worker, 18);
 
 /**
  * @generated from message moksha.v1.ParallelLimit
@@ -741,7 +783,7 @@ export type ParallelLimit = Message<"moksha.v1.ParallelLimit"> & {
  * Use `create(ParallelLimitSchema)` to create a new message.
  */
 export const ParallelLimitSchema: GenMessage<ParallelLimit> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 18);
+  messageDesc(file_moksha_v1_worker, 19);
 
 /**
  * @generated from message moksha.v1.SleepCommand
@@ -758,7 +800,7 @@ export type SleepCommand = Message<"moksha.v1.SleepCommand"> & {
  * Use `create(SleepCommandSchema)` to create a new message.
  */
 export const SleepCommandSchema: GenMessage<SleepCommand> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 19);
+  messageDesc(file_moksha_v1_worker, 20);
 
 /**
  * @generated from message moksha.v1.RetryPolicy
@@ -794,7 +836,7 @@ export type RetryPolicy = Message<"moksha.v1.RetryPolicy"> & {
  * Use `create(RetryPolicySchema)` to create a new message.
  */
 export const RetryPolicySchema: GenMessage<RetryPolicy> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 20);
+  messageDesc(file_moksha_v1_worker, 21);
 
 /**
  * @generated from message moksha.v1.Output
@@ -821,7 +863,7 @@ export type Output = Message<"moksha.v1.Output"> & {
  * Use `create(OutputSchema)` to create a new message.
  */
 export const OutputSchema: GenMessage<Output> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 21);
+  messageDesc(file_moksha_v1_worker, 22);
 
 /**
  * @generated from message moksha.v1.InputRef
@@ -850,7 +892,7 @@ export type InputRef = Message<"moksha.v1.InputRef"> & {
  * Use `create(InputRefSchema)` to create a new message.
  */
 export const InputRefSchema: GenMessage<InputRef> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 22);
+  messageDesc(file_moksha_v1_worker, 23);
 
 /**
  * @generated from message moksha.v1.RunOutcome
@@ -889,7 +931,7 @@ export type RunOutcome = Message<"moksha.v1.RunOutcome"> & {
  * Use `create(RunOutcomeSchema)` to create a new message.
  */
 export const RunOutcomeSchema: GenMessage<RunOutcome> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 23);
+  messageDesc(file_moksha_v1_worker, 24);
 
 /**
  * @generated from enum moksha.v1.RunOutcome.Status
@@ -923,7 +965,7 @@ export enum RunOutcome_Status {
  * Describes the enum moksha.v1.RunOutcome.Status.
  */
 export const RunOutcome_StatusSchema: GenEnum<RunOutcome_Status> = /*@__PURE__*/
-  enumDesc(file_moksha_v1_worker, 23, 0);
+  enumDesc(file_moksha_v1_worker, 24, 0);
 
 /**
  * @generated from message moksha.v1.TaskError
@@ -945,7 +987,7 @@ export type TaskError = Message<"moksha.v1.TaskError"> & {
  * Use `create(TaskErrorSchema)` to create a new message.
  */
 export const TaskErrorSchema: GenMessage<TaskError> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 24);
+  messageDesc(file_moksha_v1_worker, 25);
 
 /**
  * @generated from message moksha.v1.PollStepTaskRequest
@@ -979,7 +1021,7 @@ export type PollStepTaskRequest = Message<"moksha.v1.PollStepTaskRequest"> & {
  * Use `create(PollStepTaskRequestSchema)` to create a new message.
  */
 export const PollStepTaskRequestSchema: GenMessage<PollStepTaskRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 25);
+  messageDesc(file_moksha_v1_worker, 26);
 
 /**
  * @generated from message moksha.v1.PollStepTaskResponse
@@ -998,7 +1040,7 @@ export type PollStepTaskResponse = Message<"moksha.v1.PollStepTaskResponse"> & {
  * Use `create(PollStepTaskResponseSchema)` to create a new message.
  */
 export const PollStepTaskResponseSchema: GenMessage<PollStepTaskResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 26);
+  messageDesc(file_moksha_v1_worker, 27);
 
 /**
  * @generated from message moksha.v1.StepTask
@@ -1086,7 +1128,7 @@ export type StepTask = Message<"moksha.v1.StepTask"> & {
  * Use `create(StepTaskSchema)` to create a new message.
  */
 export const StepTaskSchema: GenMessage<StepTask> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 27);
+  messageDesc(file_moksha_v1_worker, 28);
 
 /**
  * @generated from message moksha.v1.CompleteStepTaskRequest
@@ -1137,7 +1179,7 @@ export type CompleteStepTaskRequest = Message<"moksha.v1.CompleteStepTaskRequest
  * Use `create(CompleteStepTaskRequestSchema)` to create a new message.
  */
 export const CompleteStepTaskRequestSchema: GenMessage<CompleteStepTaskRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 28);
+  messageDesc(file_moksha_v1_worker, 29);
 
 /**
  * @generated from enum moksha.v1.CompleteStepTaskRequest.Status
@@ -1163,7 +1205,7 @@ export enum CompleteStepTaskRequest_Status {
  * Describes the enum moksha.v1.CompleteStepTaskRequest.Status.
  */
 export const CompleteStepTaskRequest_StatusSchema: GenEnum<CompleteStepTaskRequest_Status> = /*@__PURE__*/
-  enumDesc(file_moksha_v1_worker, 28, 0);
+  enumDesc(file_moksha_v1_worker, 29, 0);
 
 /**
  * @generated from message moksha.v1.StepOutput
@@ -1190,7 +1232,7 @@ export type StepOutput = Message<"moksha.v1.StepOutput"> & {
  * Use `create(StepOutputSchema)` to create a new message.
  */
 export const StepOutputSchema: GenMessage<StepOutput> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 29);
+  messageDesc(file_moksha_v1_worker, 30);
 
 /**
  * @generated from message moksha.v1.File
@@ -1221,7 +1263,7 @@ export type File = Message<"moksha.v1.File"> & {
  * Use `create(FileSchema)` to create a new message.
  */
 export const FileSchema: GenMessage<File> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 30);
+  messageDesc(file_moksha_v1_worker, 31);
 
 /**
  * @generated from message moksha.v1.CompleteStepTaskResponse
@@ -1234,7 +1276,7 @@ export type CompleteStepTaskResponse = Message<"moksha.v1.CompleteStepTaskRespon
  * Use `create(CompleteStepTaskResponseSchema)` to create a new message.
  */
 export const CompleteStepTaskResponseSchema: GenMessage<CompleteStepTaskResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 31);
+  messageDesc(file_moksha_v1_worker, 32);
 
 /**
  * @generated from message moksha.v1.HeartbeatRequest
@@ -1258,7 +1300,7 @@ export type HeartbeatRequest = Message<"moksha.v1.HeartbeatRequest"> & {
  * Use `create(HeartbeatRequestSchema)` to create a new message.
  */
 export const HeartbeatRequestSchema: GenMessage<HeartbeatRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 32);
+  messageDesc(file_moksha_v1_worker, 33);
 
 /**
  * @generated from message moksha.v1.HeartbeatResponse
@@ -1277,7 +1319,7 @@ export type HeartbeatResponse = Message<"moksha.v1.HeartbeatResponse"> & {
  * Use `create(HeartbeatResponseSchema)` to create a new message.
  */
 export const HeartbeatResponseSchema: GenMessage<HeartbeatResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 33);
+  messageDesc(file_moksha_v1_worker, 34);
 
 /**
  * Transfer is one file to PUT or GET: the request carries headers.
@@ -1306,7 +1348,7 @@ export type Transfer = Message<"moksha.v1.Transfer"> & {
  * Use `create(TransferSchema)` to create a new message.
  */
 export const TransferSchema: GenMessage<Transfer> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 34);
+  messageDesc(file_moksha_v1_worker, 35);
 
 /**
  * @generated from message moksha.v1.GetUploadURLsRequest
@@ -1330,7 +1372,7 @@ export type GetUploadURLsRequest = Message<"moksha.v1.GetUploadURLsRequest"> & {
  * Use `create(GetUploadURLsRequestSchema)` to create a new message.
  */
 export const GetUploadURLsRequestSchema: GenMessage<GetUploadURLsRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 35);
+  messageDesc(file_moksha_v1_worker, 36);
 
 /**
  * @generated from message moksha.v1.GetUploadURLsResponse
@@ -1347,7 +1389,7 @@ export type GetUploadURLsResponse = Message<"moksha.v1.GetUploadURLsResponse"> &
  * Use `create(GetUploadURLsResponseSchema)` to create a new message.
  */
 export const GetUploadURLsResponseSchema: GenMessage<GetUploadURLsResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 36);
+  messageDesc(file_moksha_v1_worker, 37);
 
 /**
  * @generated from message moksha.v1.GetDownloadURLsRequest
@@ -1371,7 +1413,7 @@ export type GetDownloadURLsRequest = Message<"moksha.v1.GetDownloadURLsRequest">
  * Use `create(GetDownloadURLsRequestSchema)` to create a new message.
  */
 export const GetDownloadURLsRequestSchema: GenMessage<GetDownloadURLsRequest> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 37);
+  messageDesc(file_moksha_v1_worker, 38);
 
 /**
  * @generated from message moksha.v1.GetDownloadURLsResponse
@@ -1397,7 +1439,7 @@ export type GetDownloadURLsResponse = Message<"moksha.v1.GetDownloadURLsResponse
  * Use `create(GetDownloadURLsResponseSchema)` to create a new message.
  */
 export const GetDownloadURLsResponseSchema: GenMessage<GetDownloadURLsResponse> = /*@__PURE__*/
-  messageDesc(file_moksha_v1_worker, 38);
+  messageDesc(file_moksha_v1_worker, 39);
 
 /**
  * WorkerService is what workers call: they register their build, long-poll

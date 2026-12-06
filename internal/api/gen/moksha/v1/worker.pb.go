@@ -74,7 +74,7 @@ func (x RunOutcome_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RunOutcome_Status.Descriptor instead.
 func (RunOutcome_Status) EnumDescriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{23, 0}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{24, 0}
 }
 
 type CompleteStepTaskRequest_Status int32
@@ -123,7 +123,7 @@ func (x CompleteStepTaskRequest_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompleteStepTaskRequest_Status.Descriptor instead.
 func (CompleteStepTaskRequest_Status) EnumDescriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{28, 0}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{29, 0}
 }
 
 type RegisterBuildRequest struct {
@@ -239,7 +239,11 @@ type PipelineInfo struct {
 	// It is a loop: its code can continue as new (ctx.continue_as_new).
 	Loops bool `protobuf:"varint,4,opt,name=loops,proto3" json:"loops,omitempty"`
 	// Where the web UI's Pipelines page lists it ("shop"); empty: on its own.
-	Group         string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
+	Group string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
+	// Its steps when they are known before it runs (a dbt project's models),
+	// for the web UI to draw before any run; empty for pipelines whose code
+	// decides its steps as it runs.
+	Steps         []*PlannedStep `protobuf:"bytes,6,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -309,6 +313,76 @@ func (x *PipelineInfo) GetGroup() string {
 	return ""
 }
 
+func (x *PipelineInfo) GetSteps() []*PlannedStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+// PlannedStep is a step a pipeline runs, known before it runs.
+type PlannedStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The dataset it writes; empty: none.
+	Dataset string `protobuf:"bytes,2,opt,name=dataset,proto3" json:"dataset,omitempty"`
+	// The steps (by name, among the pipeline's) whose data it reads.
+	After         []string `protobuf:"bytes,3,rep,name=after,proto3" json:"after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlannedStep) Reset() {
+	*x = PlannedStep{}
+	mi := &file_moksha_v1_worker_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlannedStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlannedStep) ProtoMessage() {}
+
+func (x *PlannedStep) ProtoReflect() protoreflect.Message {
+	mi := &file_moksha_v1_worker_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlannedStep.ProtoReflect.Descriptor instead.
+func (*PlannedStep) Descriptor() ([]byte, []int) {
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PlannedStep) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlannedStep) GetDataset() string {
+	if x != nil {
+		return x.Dataset
+	}
+	return ""
+}
+
+func (x *PlannedStep) GetAfter() []string {
+	if x != nil {
+		return x.After
+	}
+	return nil
+}
+
 // DatasetRetention keeps, per partition, the latest data version and those among
 // the newest keep_versions or younger than keep_for; the rest expire.
 type DatasetRetention struct {
@@ -324,7 +398,7 @@ type DatasetRetention struct {
 
 func (x *DatasetRetention) Reset() {
 	*x = DatasetRetention{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[2]
+	mi := &file_moksha_v1_worker_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -336,7 +410,7 @@ func (x *DatasetRetention) String() string {
 func (*DatasetRetention) ProtoMessage() {}
 
 func (x *DatasetRetention) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[2]
+	mi := &file_moksha_v1_worker_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -349,7 +423,7 @@ func (x *DatasetRetention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetRetention.ProtoReflect.Descriptor instead.
 func (*DatasetRetention) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{2}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DatasetRetention) GetName() string {
@@ -392,7 +466,7 @@ type PipelineSubscription struct {
 
 func (x *PipelineSubscription) Reset() {
 	*x = PipelineSubscription{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[3]
+	mi := &file_moksha_v1_worker_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -404,7 +478,7 @@ func (x *PipelineSubscription) String() string {
 func (*PipelineSubscription) ProtoMessage() {}
 
 func (x *PipelineSubscription) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[3]
+	mi := &file_moksha_v1_worker_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -417,7 +491,7 @@ func (x *PipelineSubscription) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineSubscription.ProtoReflect.Descriptor instead.
 func (*PipelineSubscription) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{3}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PipelineSubscription) GetPipeline() string {
@@ -473,7 +547,7 @@ type PipelineSchedule struct {
 
 func (x *PipelineSchedule) Reset() {
 	*x = PipelineSchedule{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[4]
+	mi := &file_moksha_v1_worker_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -485,7 +559,7 @@ func (x *PipelineSchedule) String() string {
 func (*PipelineSchedule) ProtoMessage() {}
 
 func (x *PipelineSchedule) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[4]
+	mi := &file_moksha_v1_worker_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -498,7 +572,7 @@ func (x *PipelineSchedule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineSchedule.ProtoReflect.Descriptor instead.
 func (*PipelineSchedule) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{4}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PipelineSchedule) GetPipeline() string {
@@ -544,7 +618,7 @@ type RegisterBuildResponse struct {
 
 func (x *RegisterBuildResponse) Reset() {
 	*x = RegisterBuildResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[5]
+	mi := &file_moksha_v1_worker_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -556,7 +630,7 @@ func (x *RegisterBuildResponse) String() string {
 func (*RegisterBuildResponse) ProtoMessage() {}
 
 func (x *RegisterBuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[5]
+	mi := &file_moksha_v1_worker_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -569,7 +643,7 @@ func (x *RegisterBuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterBuildResponse.ProtoReflect.Descriptor instead.
 func (*RegisterBuildResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{5}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{6}
 }
 
 type PollRunTaskRequest struct {
@@ -588,7 +662,7 @@ type PollRunTaskRequest struct {
 
 func (x *PollRunTaskRequest) Reset() {
 	*x = PollRunTaskRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[6]
+	mi := &file_moksha_v1_worker_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -600,7 +674,7 @@ func (x *PollRunTaskRequest) String() string {
 func (*PollRunTaskRequest) ProtoMessage() {}
 
 func (x *PollRunTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[6]
+	mi := &file_moksha_v1_worker_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -613,7 +687,7 @@ func (x *PollRunTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollRunTaskRequest.ProtoReflect.Descriptor instead.
 func (*PollRunTaskRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{6}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PollRunTaskRequest) GetWorkerId() string {
@@ -654,7 +728,7 @@ type PollRunTaskResponse struct {
 
 func (x *PollRunTaskResponse) Reset() {
 	*x = PollRunTaskResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[7]
+	mi := &file_moksha_v1_worker_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -666,7 +740,7 @@ func (x *PollRunTaskResponse) String() string {
 func (*PollRunTaskResponse) ProtoMessage() {}
 
 func (x *PollRunTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[7]
+	mi := &file_moksha_v1_worker_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -679,7 +753,7 @@ func (x *PollRunTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollRunTaskResponse.ProtoReflect.Descriptor instead.
 func (*PollRunTaskResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{7}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PollRunTaskResponse) GetTask() *RunTask {
@@ -708,7 +782,7 @@ type RunTask struct {
 
 func (x *RunTask) Reset() {
 	*x = RunTask{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[8]
+	mi := &file_moksha_v1_worker_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -720,7 +794,7 @@ func (x *RunTask) String() string {
 func (*RunTask) ProtoMessage() {}
 
 func (x *RunTask) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[8]
+	mi := &file_moksha_v1_worker_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -733,7 +807,7 @@ func (x *RunTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTask.ProtoReflect.Descriptor instead.
 func (*RunTask) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{8}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RunTask) GetId() string {
@@ -790,7 +864,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[9]
+	mi := &file_moksha_v1_worker_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +876,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[9]
+	mi := &file_moksha_v1_worker_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +889,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{9}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Event) GetSeq() int64 {
@@ -869,7 +943,7 @@ type CompleteRunTaskRequest struct {
 
 func (x *CompleteRunTaskRequest) Reset() {
 	*x = CompleteRunTaskRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[10]
+	mi := &file_moksha_v1_worker_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -881,7 +955,7 @@ func (x *CompleteRunTaskRequest) String() string {
 func (*CompleteRunTaskRequest) ProtoMessage() {}
 
 func (x *CompleteRunTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[10]
+	mi := &file_moksha_v1_worker_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -894,7 +968,7 @@ func (x *CompleteRunTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteRunTaskRequest.ProtoReflect.Descriptor instead.
 func (*CompleteRunTaskRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{10}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CompleteRunTaskRequest) GetTaskId() string {
@@ -947,7 +1021,7 @@ type CompleteRunTaskResponse struct {
 
 func (x *CompleteRunTaskResponse) Reset() {
 	*x = CompleteRunTaskResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[11]
+	mi := &file_moksha_v1_worker_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -959,7 +1033,7 @@ func (x *CompleteRunTaskResponse) String() string {
 func (*CompleteRunTaskResponse) ProtoMessage() {}
 
 func (x *CompleteRunTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[11]
+	mi := &file_moksha_v1_worker_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -972,7 +1046,7 @@ func (x *CompleteRunTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteRunTaskResponse.ProtoReflect.Descriptor instead.
 func (*CompleteRunTaskResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{11}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{12}
 }
 
 // VersionMarker is which version of a change a run takes. Markers are kept
@@ -988,7 +1062,7 @@ type VersionMarker struct {
 
 func (x *VersionMarker) Reset() {
 	*x = VersionMarker{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[12]
+	mi := &file_moksha_v1_worker_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1000,7 +1074,7 @@ func (x *VersionMarker) String() string {
 func (*VersionMarker) ProtoMessage() {}
 
 func (x *VersionMarker) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[12]
+	mi := &file_moksha_v1_worker_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1013,7 +1087,7 @@ func (x *VersionMarker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionMarker.ProtoReflect.Descriptor instead.
 func (*VersionMarker) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{12}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VersionMarker) GetName() string {
@@ -1049,7 +1123,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[13]
+	mi := &file_moksha_v1_worker_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1135,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[13]
+	mi := &file_moksha_v1_worker_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1148,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{13}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Command) GetSeq() int32 {
@@ -1196,7 +1270,7 @@ type StartRunCommand struct {
 
 func (x *StartRunCommand) Reset() {
 	*x = StartRunCommand{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[14]
+	mi := &file_moksha_v1_worker_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1282,7 @@ func (x *StartRunCommand) String() string {
 func (*StartRunCommand) ProtoMessage() {}
 
 func (x *StartRunCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[14]
+	mi := &file_moksha_v1_worker_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1295,7 @@ func (x *StartRunCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartRunCommand.ProtoReflect.Descriptor instead.
 func (*StartRunCommand) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{14}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StartRunCommand) GetName() string {
@@ -1265,7 +1339,7 @@ type WaitSignalCommand struct {
 
 func (x *WaitSignalCommand) Reset() {
 	*x = WaitSignalCommand{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[15]
+	mi := &file_moksha_v1_worker_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1277,7 +1351,7 @@ func (x *WaitSignalCommand) String() string {
 func (*WaitSignalCommand) ProtoMessage() {}
 
 func (x *WaitSignalCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[15]
+	mi := &file_moksha_v1_worker_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1290,7 +1364,7 @@ func (x *WaitSignalCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitSignalCommand.ProtoReflect.Descriptor instead.
 func (*WaitSignalCommand) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{15}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *WaitSignalCommand) GetName() string {
@@ -1320,7 +1394,7 @@ type LatestDataVersionCommand struct {
 
 func (x *LatestDataVersionCommand) Reset() {
 	*x = LatestDataVersionCommand{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[16]
+	mi := &file_moksha_v1_worker_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1406,7 @@ func (x *LatestDataVersionCommand) String() string {
 func (*LatestDataVersionCommand) ProtoMessage() {}
 
 func (x *LatestDataVersionCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[16]
+	mi := &file_moksha_v1_worker_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1419,7 @@ func (x *LatestDataVersionCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LatestDataVersionCommand.ProtoReflect.Descriptor instead.
 func (*LatestDataVersionCommand) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{16}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *LatestDataVersionCommand) GetDataset() string {
@@ -1386,7 +1460,7 @@ type StepCommand struct {
 
 func (x *StepCommand) Reset() {
 	*x = StepCommand{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[17]
+	mi := &file_moksha_v1_worker_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1472,7 @@ func (x *StepCommand) String() string {
 func (*StepCommand) ProtoMessage() {}
 
 func (x *StepCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[17]
+	mi := &file_moksha_v1_worker_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,7 +1485,7 @@ func (x *StepCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepCommand.ProtoReflect.Descriptor instead.
 func (*StepCommand) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{17}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *StepCommand) GetName() string {
@@ -1488,7 +1562,7 @@ type ParallelLimit struct {
 
 func (x *ParallelLimit) Reset() {
 	*x = ParallelLimit{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[18]
+	mi := &file_moksha_v1_worker_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1500,7 +1574,7 @@ func (x *ParallelLimit) String() string {
 func (*ParallelLimit) ProtoMessage() {}
 
 func (x *ParallelLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[18]
+	mi := &file_moksha_v1_worker_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1513,7 +1587,7 @@ func (x *ParallelLimit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParallelLimit.ProtoReflect.Descriptor instead.
 func (*ParallelLimit) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{18}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ParallelLimit) GetGroup() string {
@@ -1539,7 +1613,7 @@ type SleepCommand struct {
 
 func (x *SleepCommand) Reset() {
 	*x = SleepCommand{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[19]
+	mi := &file_moksha_v1_worker_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1551,7 +1625,7 @@ func (x *SleepCommand) String() string {
 func (*SleepCommand) ProtoMessage() {}
 
 func (x *SleepCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[19]
+	mi := &file_moksha_v1_worker_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1564,7 +1638,7 @@ func (x *SleepCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SleepCommand.ProtoReflect.Descriptor instead.
 func (*SleepCommand) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{19}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SleepCommand) GetDuration() *durationpb.Duration {
@@ -1588,7 +1662,7 @@ type RetryPolicy struct {
 
 func (x *RetryPolicy) Reset() {
 	*x = RetryPolicy{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[20]
+	mi := &file_moksha_v1_worker_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1600,7 +1674,7 @@ func (x *RetryPolicy) String() string {
 func (*RetryPolicy) ProtoMessage() {}
 
 func (x *RetryPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[20]
+	mi := &file_moksha_v1_worker_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1613,7 +1687,7 @@ func (x *RetryPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryPolicy.ProtoReflect.Descriptor instead.
 func (*RetryPolicy) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{20}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RetryPolicy) GetLimit() int32 {
@@ -1655,7 +1729,7 @@ type Output struct {
 
 func (x *Output) Reset() {
 	*x = Output{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[21]
+	mi := &file_moksha_v1_worker_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1667,7 +1741,7 @@ func (x *Output) String() string {
 func (*Output) ProtoMessage() {}
 
 func (x *Output) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[21]
+	mi := &file_moksha_v1_worker_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1680,7 +1754,7 @@ func (x *Output) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Output.ProtoReflect.Descriptor instead.
 func (*Output) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{21}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Output) GetDataset() string {
@@ -1716,7 +1790,7 @@ type InputRef struct {
 
 func (x *InputRef) Reset() {
 	*x = InputRef{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[22]
+	mi := &file_moksha_v1_worker_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1728,7 +1802,7 @@ func (x *InputRef) String() string {
 func (*InputRef) ProtoMessage() {}
 
 func (x *InputRef) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[22]
+	mi := &file_moksha_v1_worker_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1741,7 +1815,7 @@ func (x *InputRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InputRef.ProtoReflect.Descriptor instead.
 func (*InputRef) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{22}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *InputRef) GetName() string {
@@ -1779,7 +1853,7 @@ type RunOutcome struct {
 
 func (x *RunOutcome) Reset() {
 	*x = RunOutcome{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[23]
+	mi := &file_moksha_v1_worker_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1791,7 +1865,7 @@ func (x *RunOutcome) String() string {
 func (*RunOutcome) ProtoMessage() {}
 
 func (x *RunOutcome) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[23]
+	mi := &file_moksha_v1_worker_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1804,7 +1878,7 @@ func (x *RunOutcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunOutcome.ProtoReflect.Descriptor instead.
 func (*RunOutcome) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{23}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RunOutcome) GetStatus() RunOutcome_Status {
@@ -1852,7 +1926,7 @@ type TaskError struct {
 
 func (x *TaskError) Reset() {
 	*x = TaskError{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[24]
+	mi := &file_moksha_v1_worker_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1864,7 +1938,7 @@ func (x *TaskError) String() string {
 func (*TaskError) ProtoMessage() {}
 
 func (x *TaskError) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[24]
+	mi := &file_moksha_v1_worker_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1877,7 +1951,7 @@ func (x *TaskError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskError.ProtoReflect.Descriptor instead.
 func (*TaskError) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{24}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TaskError) GetReason() string {
@@ -1907,7 +1981,7 @@ type PollStepTaskRequest struct {
 
 func (x *PollStepTaskRequest) Reset() {
 	*x = PollStepTaskRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[25]
+	mi := &file_moksha_v1_worker_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1919,7 +1993,7 @@ func (x *PollStepTaskRequest) String() string {
 func (*PollStepTaskRequest) ProtoMessage() {}
 
 func (x *PollStepTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[25]
+	mi := &file_moksha_v1_worker_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1932,7 +2006,7 @@ func (x *PollStepTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollStepTaskRequest.ProtoReflect.Descriptor instead.
 func (*PollStepTaskRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{25}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PollStepTaskRequest) GetWorkerId() string {
@@ -1973,7 +2047,7 @@ type PollStepTaskResponse struct {
 
 func (x *PollStepTaskResponse) Reset() {
 	*x = PollStepTaskResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[26]
+	mi := &file_moksha_v1_worker_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1985,7 +2059,7 @@ func (x *PollStepTaskResponse) String() string {
 func (*PollStepTaskResponse) ProtoMessage() {}
 
 func (x *PollStepTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[26]
+	mi := &file_moksha_v1_worker_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1998,7 +2072,7 @@ func (x *PollStepTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollStepTaskResponse.ProtoReflect.Descriptor instead.
 func (*PollStepTaskResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{26}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PollStepTaskResponse) GetTask() *StepTask {
@@ -2039,7 +2113,7 @@ type StepTask struct {
 
 func (x *StepTask) Reset() {
 	*x = StepTask{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[27]
+	mi := &file_moksha_v1_worker_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2051,7 +2125,7 @@ func (x *StepTask) String() string {
 func (*StepTask) ProtoMessage() {}
 
 func (x *StepTask) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[27]
+	mi := &file_moksha_v1_worker_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2064,7 +2138,7 @@ func (x *StepTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepTask.ProtoReflect.Descriptor instead.
 func (*StepTask) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{27}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *StepTask) GetId() string {
@@ -2168,7 +2242,7 @@ type CompleteStepTaskRequest struct {
 
 func (x *CompleteStepTaskRequest) Reset() {
 	*x = CompleteStepTaskRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[28]
+	mi := &file_moksha_v1_worker_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2180,7 +2254,7 @@ func (x *CompleteStepTaskRequest) String() string {
 func (*CompleteStepTaskRequest) ProtoMessage() {}
 
 func (x *CompleteStepTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[28]
+	mi := &file_moksha_v1_worker_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2193,7 +2267,7 @@ func (x *CompleteStepTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteStepTaskRequest.ProtoReflect.Descriptor instead.
 func (*CompleteStepTaskRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{28}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CompleteStepTaskRequest) GetAttemptId() string {
@@ -2256,7 +2330,7 @@ type StepOutput struct {
 
 func (x *StepOutput) Reset() {
 	*x = StepOutput{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[29]
+	mi := &file_moksha_v1_worker_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2268,7 +2342,7 @@ func (x *StepOutput) String() string {
 func (*StepOutput) ProtoMessage() {}
 
 func (x *StepOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[29]
+	mi := &file_moksha_v1_worker_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2281,7 +2355,7 @@ func (x *StepOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepOutput.ProtoReflect.Descriptor instead.
 func (*StepOutput) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{29}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *StepOutput) GetFiles() []*File {
@@ -2318,7 +2392,7 @@ type File struct {
 
 func (x *File) Reset() {
 	*x = File{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[30]
+	mi := &file_moksha_v1_worker_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2330,7 +2404,7 @@ func (x *File) String() string {
 func (*File) ProtoMessage() {}
 
 func (x *File) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[30]
+	mi := &file_moksha_v1_worker_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2343,7 +2417,7 @@ func (x *File) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use File.ProtoReflect.Descriptor instead.
 func (*File) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{30}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *File) GetPath() string {
@@ -2375,7 +2449,7 @@ type CompleteStepTaskResponse struct {
 
 func (x *CompleteStepTaskResponse) Reset() {
 	*x = CompleteStepTaskResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[31]
+	mi := &file_moksha_v1_worker_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2387,7 +2461,7 @@ func (x *CompleteStepTaskResponse) String() string {
 func (*CompleteStepTaskResponse) ProtoMessage() {}
 
 func (x *CompleteStepTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[31]
+	mi := &file_moksha_v1_worker_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2400,7 +2474,7 @@ func (x *CompleteStepTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteStepTaskResponse.ProtoReflect.Descriptor instead.
 func (*CompleteStepTaskResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{31}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{32}
 }
 
 type HeartbeatRequest struct {
@@ -2414,7 +2488,7 @@ type HeartbeatRequest struct {
 
 func (x *HeartbeatRequest) Reset() {
 	*x = HeartbeatRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[32]
+	mi := &file_moksha_v1_worker_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2426,7 +2500,7 @@ func (x *HeartbeatRequest) String() string {
 func (*HeartbeatRequest) ProtoMessage() {}
 
 func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[32]
+	mi := &file_moksha_v1_worker_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2439,7 +2513,7 @@ func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{32}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *HeartbeatRequest) GetWorkerId() string {
@@ -2466,7 +2540,7 @@ type HeartbeatResponse struct {
 
 func (x *HeartbeatResponse) Reset() {
 	*x = HeartbeatResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[33]
+	mi := &file_moksha_v1_worker_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2478,7 +2552,7 @@ func (x *HeartbeatResponse) String() string {
 func (*HeartbeatResponse) ProtoMessage() {}
 
 func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[33]
+	mi := &file_moksha_v1_worker_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2491,7 +2565,7 @@ func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
 func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{33}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *HeartbeatResponse) GetStop() []string {
@@ -2513,7 +2587,7 @@ type Transfer struct {
 
 func (x *Transfer) Reset() {
 	*x = Transfer{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[34]
+	mi := &file_moksha_v1_worker_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2525,7 +2599,7 @@ func (x *Transfer) String() string {
 func (*Transfer) ProtoMessage() {}
 
 func (x *Transfer) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[34]
+	mi := &file_moksha_v1_worker_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2538,7 +2612,7 @@ func (x *Transfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Transfer.ProtoReflect.Descriptor instead.
 func (*Transfer) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{34}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Transfer) GetPath() string {
@@ -2573,7 +2647,7 @@ type GetUploadURLsRequest struct {
 
 func (x *GetUploadURLsRequest) Reset() {
 	*x = GetUploadURLsRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[35]
+	mi := &file_moksha_v1_worker_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2585,7 +2659,7 @@ func (x *GetUploadURLsRequest) String() string {
 func (*GetUploadURLsRequest) ProtoMessage() {}
 
 func (x *GetUploadURLsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[35]
+	mi := &file_moksha_v1_worker_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2598,7 +2672,7 @@ func (x *GetUploadURLsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUploadURLsRequest.ProtoReflect.Descriptor instead.
 func (*GetUploadURLsRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{35}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetUploadURLsRequest) GetAttemptId() string {
@@ -2624,7 +2698,7 @@ type GetUploadURLsResponse struct {
 
 func (x *GetUploadURLsResponse) Reset() {
 	*x = GetUploadURLsResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[36]
+	mi := &file_moksha_v1_worker_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2710,7 @@ func (x *GetUploadURLsResponse) String() string {
 func (*GetUploadURLsResponse) ProtoMessage() {}
 
 func (x *GetUploadURLsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[36]
+	mi := &file_moksha_v1_worker_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2723,7 @@ func (x *GetUploadURLsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUploadURLsResponse.ProtoReflect.Descriptor instead.
 func (*GetUploadURLsResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{36}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetUploadURLsResponse) GetFiles() []*Transfer {
@@ -2670,7 +2744,7 @@ type GetDownloadURLsRequest struct {
 
 func (x *GetDownloadURLsRequest) Reset() {
 	*x = GetDownloadURLsRequest{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[37]
+	mi := &file_moksha_v1_worker_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2682,7 +2756,7 @@ func (x *GetDownloadURLsRequest) String() string {
 func (*GetDownloadURLsRequest) ProtoMessage() {}
 
 func (x *GetDownloadURLsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[37]
+	mi := &file_moksha_v1_worker_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2695,7 +2769,7 @@ func (x *GetDownloadURLsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDownloadURLsRequest.ProtoReflect.Descriptor instead.
 func (*GetDownloadURLsRequest) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{37}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetDownloadURLsRequest) GetAttemptId() string {
@@ -2724,7 +2798,7 @@ type GetDownloadURLsResponse struct {
 
 func (x *GetDownloadURLsResponse) Reset() {
 	*x = GetDownloadURLsResponse{}
-	mi := &file_moksha_v1_worker_proto_msgTypes[38]
+	mi := &file_moksha_v1_worker_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2736,7 +2810,7 @@ func (x *GetDownloadURLsResponse) String() string {
 func (*GetDownloadURLsResponse) ProtoMessage() {}
 
 func (x *GetDownloadURLsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moksha_v1_worker_proto_msgTypes[38]
+	mi := &file_moksha_v1_worker_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2749,7 +2823,7 @@ func (x *GetDownloadURLsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDownloadURLsResponse.ProtoReflect.Descriptor instead.
 func (*GetDownloadURLsResponse) Descriptor() ([]byte, []int) {
-	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{38}
+	return file_moksha_v1_worker_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetDownloadURLsResponse) GetManifestJson() string {
@@ -2781,13 +2855,18 @@ const file_moksha_v1_worker_proto_rawDesc = "" +
 	"\rpipeline_info\x18\a \x03(\v2\x17.moksha.v1.PipelineInfoR\fpipelineInfo\x1a?\n" +
 	"\x11StepVersionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8e\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xbc\x01\n" +
 	"\fPipelineInfo\x12\x1a\n" +
 	"\bpipeline\x18\x01 \x01(\tR\bpipeline\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05loops\x18\x04 \x01(\bR\x05loops\x12\x14\n" +
-	"\x05group\x18\x05 \x01(\tR\x05group\"\x81\x01\n" +
+	"\x05group\x18\x05 \x01(\tR\x05group\x12,\n" +
+	"\x05steps\x18\x06 \x03(\v2\x16.moksha.v1.PlannedStepR\x05steps\"Q\n" +
+	"\vPlannedStep\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\adataset\x18\x02 \x01(\tR\adataset\x12\x14\n" +
+	"\x05after\x18\x03 \x03(\tR\x05after\"\x81\x01\n" +
 	"\x10DatasetRetention\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
 	"\rkeep_versions\x18\x02 \x01(\x05R\fkeepVersions\x124\n" +
@@ -2997,118 +3076,120 @@ func file_moksha_v1_worker_proto_rawDescGZIP() []byte {
 }
 
 var file_moksha_v1_worker_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_moksha_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_moksha_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_moksha_v1_worker_proto_goTypes = []any{
 	(RunOutcome_Status)(0),              // 0: moksha.v1.RunOutcome.Status
 	(CompleteStepTaskRequest_Status)(0), // 1: moksha.v1.CompleteStepTaskRequest.Status
 	(*RegisterBuildRequest)(nil),        // 2: moksha.v1.RegisterBuildRequest
 	(*PipelineInfo)(nil),                // 3: moksha.v1.PipelineInfo
-	(*DatasetRetention)(nil),            // 4: moksha.v1.DatasetRetention
-	(*PipelineSubscription)(nil),        // 5: moksha.v1.PipelineSubscription
-	(*PipelineSchedule)(nil),            // 6: moksha.v1.PipelineSchedule
-	(*RegisterBuildResponse)(nil),       // 7: moksha.v1.RegisterBuildResponse
-	(*PollRunTaskRequest)(nil),          // 8: moksha.v1.PollRunTaskRequest
-	(*PollRunTaskResponse)(nil),         // 9: moksha.v1.PollRunTaskResponse
-	(*RunTask)(nil),                     // 10: moksha.v1.RunTask
-	(*Event)(nil),                       // 11: moksha.v1.Event
-	(*CompleteRunTaskRequest)(nil),      // 12: moksha.v1.CompleteRunTaskRequest
-	(*CompleteRunTaskResponse)(nil),     // 13: moksha.v1.CompleteRunTaskResponse
-	(*VersionMarker)(nil),               // 14: moksha.v1.VersionMarker
-	(*Command)(nil),                     // 15: moksha.v1.Command
-	(*StartRunCommand)(nil),             // 16: moksha.v1.StartRunCommand
-	(*WaitSignalCommand)(nil),           // 17: moksha.v1.WaitSignalCommand
-	(*LatestDataVersionCommand)(nil),    // 18: moksha.v1.LatestDataVersionCommand
-	(*StepCommand)(nil),                 // 19: moksha.v1.StepCommand
-	(*ParallelLimit)(nil),               // 20: moksha.v1.ParallelLimit
-	(*SleepCommand)(nil),                // 21: moksha.v1.SleepCommand
-	(*RetryPolicy)(nil),                 // 22: moksha.v1.RetryPolicy
-	(*Output)(nil),                      // 23: moksha.v1.Output
-	(*InputRef)(nil),                    // 24: moksha.v1.InputRef
-	(*RunOutcome)(nil),                  // 25: moksha.v1.RunOutcome
-	(*TaskError)(nil),                   // 26: moksha.v1.TaskError
-	(*PollStepTaskRequest)(nil),         // 27: moksha.v1.PollStepTaskRequest
-	(*PollStepTaskResponse)(nil),        // 28: moksha.v1.PollStepTaskResponse
-	(*StepTask)(nil),                    // 29: moksha.v1.StepTask
-	(*CompleteStepTaskRequest)(nil),     // 30: moksha.v1.CompleteStepTaskRequest
-	(*StepOutput)(nil),                  // 31: moksha.v1.StepOutput
-	(*File)(nil),                        // 32: moksha.v1.File
-	(*CompleteStepTaskResponse)(nil),    // 33: moksha.v1.CompleteStepTaskResponse
-	(*HeartbeatRequest)(nil),            // 34: moksha.v1.HeartbeatRequest
-	(*HeartbeatResponse)(nil),           // 35: moksha.v1.HeartbeatResponse
-	(*Transfer)(nil),                    // 36: moksha.v1.Transfer
-	(*GetUploadURLsRequest)(nil),        // 37: moksha.v1.GetUploadURLsRequest
-	(*GetUploadURLsResponse)(nil),       // 38: moksha.v1.GetUploadURLsResponse
-	(*GetDownloadURLsRequest)(nil),      // 39: moksha.v1.GetDownloadURLsRequest
-	(*GetDownloadURLsResponse)(nil),     // 40: moksha.v1.GetDownloadURLsResponse
-	nil,                                 // 41: moksha.v1.RegisterBuildRequest.StepVersionsEntry
-	nil,                                 // 42: moksha.v1.Transfer.HeadersEntry
-	(*durationpb.Duration)(nil),         // 43: google.protobuf.Duration
-	(*timestamppb.Timestamp)(nil),       // 44: google.protobuf.Timestamp
+	(*PlannedStep)(nil),                 // 4: moksha.v1.PlannedStep
+	(*DatasetRetention)(nil),            // 5: moksha.v1.DatasetRetention
+	(*PipelineSubscription)(nil),        // 6: moksha.v1.PipelineSubscription
+	(*PipelineSchedule)(nil),            // 7: moksha.v1.PipelineSchedule
+	(*RegisterBuildResponse)(nil),       // 8: moksha.v1.RegisterBuildResponse
+	(*PollRunTaskRequest)(nil),          // 9: moksha.v1.PollRunTaskRequest
+	(*PollRunTaskResponse)(nil),         // 10: moksha.v1.PollRunTaskResponse
+	(*RunTask)(nil),                     // 11: moksha.v1.RunTask
+	(*Event)(nil),                       // 12: moksha.v1.Event
+	(*CompleteRunTaskRequest)(nil),      // 13: moksha.v1.CompleteRunTaskRequest
+	(*CompleteRunTaskResponse)(nil),     // 14: moksha.v1.CompleteRunTaskResponse
+	(*VersionMarker)(nil),               // 15: moksha.v1.VersionMarker
+	(*Command)(nil),                     // 16: moksha.v1.Command
+	(*StartRunCommand)(nil),             // 17: moksha.v1.StartRunCommand
+	(*WaitSignalCommand)(nil),           // 18: moksha.v1.WaitSignalCommand
+	(*LatestDataVersionCommand)(nil),    // 19: moksha.v1.LatestDataVersionCommand
+	(*StepCommand)(nil),                 // 20: moksha.v1.StepCommand
+	(*ParallelLimit)(nil),               // 21: moksha.v1.ParallelLimit
+	(*SleepCommand)(nil),                // 22: moksha.v1.SleepCommand
+	(*RetryPolicy)(nil),                 // 23: moksha.v1.RetryPolicy
+	(*Output)(nil),                      // 24: moksha.v1.Output
+	(*InputRef)(nil),                    // 25: moksha.v1.InputRef
+	(*RunOutcome)(nil),                  // 26: moksha.v1.RunOutcome
+	(*TaskError)(nil),                   // 27: moksha.v1.TaskError
+	(*PollStepTaskRequest)(nil),         // 28: moksha.v1.PollStepTaskRequest
+	(*PollStepTaskResponse)(nil),        // 29: moksha.v1.PollStepTaskResponse
+	(*StepTask)(nil),                    // 30: moksha.v1.StepTask
+	(*CompleteStepTaskRequest)(nil),     // 31: moksha.v1.CompleteStepTaskRequest
+	(*StepOutput)(nil),                  // 32: moksha.v1.StepOutput
+	(*File)(nil),                        // 33: moksha.v1.File
+	(*CompleteStepTaskResponse)(nil),    // 34: moksha.v1.CompleteStepTaskResponse
+	(*HeartbeatRequest)(nil),            // 35: moksha.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),           // 36: moksha.v1.HeartbeatResponse
+	(*Transfer)(nil),                    // 37: moksha.v1.Transfer
+	(*GetUploadURLsRequest)(nil),        // 38: moksha.v1.GetUploadURLsRequest
+	(*GetUploadURLsResponse)(nil),       // 39: moksha.v1.GetUploadURLsResponse
+	(*GetDownloadURLsRequest)(nil),      // 40: moksha.v1.GetDownloadURLsRequest
+	(*GetDownloadURLsResponse)(nil),     // 41: moksha.v1.GetDownloadURLsResponse
+	nil,                                 // 42: moksha.v1.RegisterBuildRequest.StepVersionsEntry
+	nil,                                 // 43: moksha.v1.Transfer.HeadersEntry
+	(*durationpb.Duration)(nil),         // 44: google.protobuf.Duration
+	(*timestamppb.Timestamp)(nil),       // 45: google.protobuf.Timestamp
 }
 var file_moksha_v1_worker_proto_depIdxs = []int32{
-	41, // 0: moksha.v1.RegisterBuildRequest.step_versions:type_name -> moksha.v1.RegisterBuildRequest.StepVersionsEntry
-	6,  // 1: moksha.v1.RegisterBuildRequest.schedules:type_name -> moksha.v1.PipelineSchedule
-	5,  // 2: moksha.v1.RegisterBuildRequest.subscriptions:type_name -> moksha.v1.PipelineSubscription
-	4,  // 3: moksha.v1.RegisterBuildRequest.datasets:type_name -> moksha.v1.DatasetRetention
+	42, // 0: moksha.v1.RegisterBuildRequest.step_versions:type_name -> moksha.v1.RegisterBuildRequest.StepVersionsEntry
+	7,  // 1: moksha.v1.RegisterBuildRequest.schedules:type_name -> moksha.v1.PipelineSchedule
+	6,  // 2: moksha.v1.RegisterBuildRequest.subscriptions:type_name -> moksha.v1.PipelineSubscription
+	5,  // 3: moksha.v1.RegisterBuildRequest.datasets:type_name -> moksha.v1.DatasetRetention
 	3,  // 4: moksha.v1.RegisterBuildRequest.pipeline_info:type_name -> moksha.v1.PipelineInfo
-	43, // 5: moksha.v1.DatasetRetention.keep_for:type_name -> google.protobuf.Duration
-	43, // 6: moksha.v1.PipelineSubscription.debounce:type_name -> google.protobuf.Duration
-	43, // 7: moksha.v1.PipelineSubscription.max_wait:type_name -> google.protobuf.Duration
-	43, // 8: moksha.v1.PollRunTaskRequest.wait:type_name -> google.protobuf.Duration
-	10, // 9: moksha.v1.PollRunTaskResponse.task:type_name -> moksha.v1.RunTask
-	11, // 10: moksha.v1.RunTask.event_log:type_name -> moksha.v1.Event
-	44, // 11: moksha.v1.Event.time:type_name -> google.protobuf.Timestamp
-	15, // 12: moksha.v1.CompleteRunTaskRequest.commands:type_name -> moksha.v1.Command
-	25, // 13: moksha.v1.CompleteRunTaskRequest.outcome:type_name -> moksha.v1.RunOutcome
-	26, // 14: moksha.v1.CompleteRunTaskRequest.error:type_name -> moksha.v1.TaskError
-	14, // 15: moksha.v1.CompleteRunTaskRequest.markers:type_name -> moksha.v1.VersionMarker
-	19, // 16: moksha.v1.Command.step:type_name -> moksha.v1.StepCommand
-	21, // 17: moksha.v1.Command.sleep:type_name -> moksha.v1.SleepCommand
-	18, // 18: moksha.v1.Command.latest_data_version:type_name -> moksha.v1.LatestDataVersionCommand
-	17, // 19: moksha.v1.Command.wait_signal:type_name -> moksha.v1.WaitSignalCommand
-	16, // 20: moksha.v1.Command.start_run:type_name -> moksha.v1.StartRunCommand
-	43, // 21: moksha.v1.WaitSignalCommand.timeout:type_name -> google.protobuf.Duration
-	43, // 22: moksha.v1.StepCommand.timeout:type_name -> google.protobuf.Duration
-	22, // 23: moksha.v1.StepCommand.retry:type_name -> moksha.v1.RetryPolicy
-	23, // 24: moksha.v1.StepCommand.output:type_name -> moksha.v1.Output
-	24, // 25: moksha.v1.StepCommand.inputs:type_name -> moksha.v1.InputRef
-	20, // 26: moksha.v1.StepCommand.limits:type_name -> moksha.v1.ParallelLimit
-	43, // 27: moksha.v1.SleepCommand.duration:type_name -> google.protobuf.Duration
-	43, // 28: moksha.v1.RetryPolicy.initial:type_name -> google.protobuf.Duration
-	43, // 29: moksha.v1.RetryPolicy.max:type_name -> google.protobuf.Duration
-	0,  // 30: moksha.v1.RunOutcome.status:type_name -> moksha.v1.RunOutcome.Status
-	43, // 31: moksha.v1.PollStepTaskRequest.wait:type_name -> google.protobuf.Duration
-	29, // 32: moksha.v1.PollStepTaskResponse.task:type_name -> moksha.v1.StepTask
-	23, // 33: moksha.v1.StepTask.output:type_name -> moksha.v1.Output
-	24, // 34: moksha.v1.StepTask.inputs:type_name -> moksha.v1.InputRef
-	1,  // 35: moksha.v1.CompleteStepTaskRequest.status:type_name -> moksha.v1.CompleteStepTaskRequest.Status
-	31, // 36: moksha.v1.CompleteStepTaskRequest.output:type_name -> moksha.v1.StepOutput
-	32, // 37: moksha.v1.StepOutput.files:type_name -> moksha.v1.File
-	42, // 38: moksha.v1.Transfer.headers:type_name -> moksha.v1.Transfer.HeadersEntry
-	32, // 39: moksha.v1.GetUploadURLsRequest.files:type_name -> moksha.v1.File
-	36, // 40: moksha.v1.GetUploadURLsResponse.files:type_name -> moksha.v1.Transfer
-	36, // 41: moksha.v1.GetDownloadURLsResponse.files:type_name -> moksha.v1.Transfer
-	2,  // 42: moksha.v1.WorkerService.RegisterBuild:input_type -> moksha.v1.RegisterBuildRequest
-	8,  // 43: moksha.v1.WorkerService.PollRunTask:input_type -> moksha.v1.PollRunTaskRequest
-	12, // 44: moksha.v1.WorkerService.CompleteRunTask:input_type -> moksha.v1.CompleteRunTaskRequest
-	27, // 45: moksha.v1.WorkerService.PollStepTask:input_type -> moksha.v1.PollStepTaskRequest
-	30, // 46: moksha.v1.WorkerService.CompleteStepTask:input_type -> moksha.v1.CompleteStepTaskRequest
-	34, // 47: moksha.v1.WorkerService.Heartbeat:input_type -> moksha.v1.HeartbeatRequest
-	37, // 48: moksha.v1.WorkerService.GetUploadURLs:input_type -> moksha.v1.GetUploadURLsRequest
-	39, // 49: moksha.v1.WorkerService.GetDownloadURLs:input_type -> moksha.v1.GetDownloadURLsRequest
-	7,  // 50: moksha.v1.WorkerService.RegisterBuild:output_type -> moksha.v1.RegisterBuildResponse
-	9,  // 51: moksha.v1.WorkerService.PollRunTask:output_type -> moksha.v1.PollRunTaskResponse
-	13, // 52: moksha.v1.WorkerService.CompleteRunTask:output_type -> moksha.v1.CompleteRunTaskResponse
-	28, // 53: moksha.v1.WorkerService.PollStepTask:output_type -> moksha.v1.PollStepTaskResponse
-	33, // 54: moksha.v1.WorkerService.CompleteStepTask:output_type -> moksha.v1.CompleteStepTaskResponse
-	35, // 55: moksha.v1.WorkerService.Heartbeat:output_type -> moksha.v1.HeartbeatResponse
-	38, // 56: moksha.v1.WorkerService.GetUploadURLs:output_type -> moksha.v1.GetUploadURLsResponse
-	40, // 57: moksha.v1.WorkerService.GetDownloadURLs:output_type -> moksha.v1.GetDownloadURLsResponse
-	50, // [50:58] is the sub-list for method output_type
-	42, // [42:50] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	4,  // 5: moksha.v1.PipelineInfo.steps:type_name -> moksha.v1.PlannedStep
+	44, // 6: moksha.v1.DatasetRetention.keep_for:type_name -> google.protobuf.Duration
+	44, // 7: moksha.v1.PipelineSubscription.debounce:type_name -> google.protobuf.Duration
+	44, // 8: moksha.v1.PipelineSubscription.max_wait:type_name -> google.protobuf.Duration
+	44, // 9: moksha.v1.PollRunTaskRequest.wait:type_name -> google.protobuf.Duration
+	11, // 10: moksha.v1.PollRunTaskResponse.task:type_name -> moksha.v1.RunTask
+	12, // 11: moksha.v1.RunTask.event_log:type_name -> moksha.v1.Event
+	45, // 12: moksha.v1.Event.time:type_name -> google.protobuf.Timestamp
+	16, // 13: moksha.v1.CompleteRunTaskRequest.commands:type_name -> moksha.v1.Command
+	26, // 14: moksha.v1.CompleteRunTaskRequest.outcome:type_name -> moksha.v1.RunOutcome
+	27, // 15: moksha.v1.CompleteRunTaskRequest.error:type_name -> moksha.v1.TaskError
+	15, // 16: moksha.v1.CompleteRunTaskRequest.markers:type_name -> moksha.v1.VersionMarker
+	20, // 17: moksha.v1.Command.step:type_name -> moksha.v1.StepCommand
+	22, // 18: moksha.v1.Command.sleep:type_name -> moksha.v1.SleepCommand
+	19, // 19: moksha.v1.Command.latest_data_version:type_name -> moksha.v1.LatestDataVersionCommand
+	18, // 20: moksha.v1.Command.wait_signal:type_name -> moksha.v1.WaitSignalCommand
+	17, // 21: moksha.v1.Command.start_run:type_name -> moksha.v1.StartRunCommand
+	44, // 22: moksha.v1.WaitSignalCommand.timeout:type_name -> google.protobuf.Duration
+	44, // 23: moksha.v1.StepCommand.timeout:type_name -> google.protobuf.Duration
+	23, // 24: moksha.v1.StepCommand.retry:type_name -> moksha.v1.RetryPolicy
+	24, // 25: moksha.v1.StepCommand.output:type_name -> moksha.v1.Output
+	25, // 26: moksha.v1.StepCommand.inputs:type_name -> moksha.v1.InputRef
+	21, // 27: moksha.v1.StepCommand.limits:type_name -> moksha.v1.ParallelLimit
+	44, // 28: moksha.v1.SleepCommand.duration:type_name -> google.protobuf.Duration
+	44, // 29: moksha.v1.RetryPolicy.initial:type_name -> google.protobuf.Duration
+	44, // 30: moksha.v1.RetryPolicy.max:type_name -> google.protobuf.Duration
+	0,  // 31: moksha.v1.RunOutcome.status:type_name -> moksha.v1.RunOutcome.Status
+	44, // 32: moksha.v1.PollStepTaskRequest.wait:type_name -> google.protobuf.Duration
+	30, // 33: moksha.v1.PollStepTaskResponse.task:type_name -> moksha.v1.StepTask
+	24, // 34: moksha.v1.StepTask.output:type_name -> moksha.v1.Output
+	25, // 35: moksha.v1.StepTask.inputs:type_name -> moksha.v1.InputRef
+	1,  // 36: moksha.v1.CompleteStepTaskRequest.status:type_name -> moksha.v1.CompleteStepTaskRequest.Status
+	32, // 37: moksha.v1.CompleteStepTaskRequest.output:type_name -> moksha.v1.StepOutput
+	33, // 38: moksha.v1.StepOutput.files:type_name -> moksha.v1.File
+	43, // 39: moksha.v1.Transfer.headers:type_name -> moksha.v1.Transfer.HeadersEntry
+	33, // 40: moksha.v1.GetUploadURLsRequest.files:type_name -> moksha.v1.File
+	37, // 41: moksha.v1.GetUploadURLsResponse.files:type_name -> moksha.v1.Transfer
+	37, // 42: moksha.v1.GetDownloadURLsResponse.files:type_name -> moksha.v1.Transfer
+	2,  // 43: moksha.v1.WorkerService.RegisterBuild:input_type -> moksha.v1.RegisterBuildRequest
+	9,  // 44: moksha.v1.WorkerService.PollRunTask:input_type -> moksha.v1.PollRunTaskRequest
+	13, // 45: moksha.v1.WorkerService.CompleteRunTask:input_type -> moksha.v1.CompleteRunTaskRequest
+	28, // 46: moksha.v1.WorkerService.PollStepTask:input_type -> moksha.v1.PollStepTaskRequest
+	31, // 47: moksha.v1.WorkerService.CompleteStepTask:input_type -> moksha.v1.CompleteStepTaskRequest
+	35, // 48: moksha.v1.WorkerService.Heartbeat:input_type -> moksha.v1.HeartbeatRequest
+	38, // 49: moksha.v1.WorkerService.GetUploadURLs:input_type -> moksha.v1.GetUploadURLsRequest
+	40, // 50: moksha.v1.WorkerService.GetDownloadURLs:input_type -> moksha.v1.GetDownloadURLsRequest
+	8,  // 51: moksha.v1.WorkerService.RegisterBuild:output_type -> moksha.v1.RegisterBuildResponse
+	10, // 52: moksha.v1.WorkerService.PollRunTask:output_type -> moksha.v1.PollRunTaskResponse
+	14, // 53: moksha.v1.WorkerService.CompleteRunTask:output_type -> moksha.v1.CompleteRunTaskResponse
+	29, // 54: moksha.v1.WorkerService.PollStepTask:output_type -> moksha.v1.PollStepTaskResponse
+	34, // 55: moksha.v1.WorkerService.CompleteStepTask:output_type -> moksha.v1.CompleteStepTaskResponse
+	36, // 56: moksha.v1.WorkerService.Heartbeat:output_type -> moksha.v1.HeartbeatResponse
+	39, // 57: moksha.v1.WorkerService.GetUploadURLs:output_type -> moksha.v1.GetUploadURLsResponse
+	41, // 58: moksha.v1.WorkerService.GetDownloadURLs:output_type -> moksha.v1.GetDownloadURLsResponse
+	51, // [51:59] is the sub-list for method output_type
+	43, // [43:51] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_moksha_v1_worker_proto_init() }
@@ -3116,7 +3197,7 @@ func file_moksha_v1_worker_proto_init() {
 	if File_moksha_v1_worker_proto != nil {
 		return
 	}
-	file_moksha_v1_worker_proto_msgTypes[13].OneofWrappers = []any{
+	file_moksha_v1_worker_proto_msgTypes[14].OneofWrappers = []any{
 		(*Command_Step)(nil),
 		(*Command_Sleep)(nil),
 		(*Command_LatestDataVersion)(nil),
@@ -3129,7 +3210,7 @@ func file_moksha_v1_worker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_moksha_v1_worker_proto_rawDesc), len(file_moksha_v1_worker_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   41,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

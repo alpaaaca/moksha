@@ -218,6 +218,22 @@ class Project:
                 out += [p for p in n.parents if p not in out]
         return sorted(out, key=self._order.index)
 
+    def _planned(self) -> list[dict]:
+        """Every step a build of everything runs, in order, with the steps
+        whose data each reads (sources are datasets, not steps)."""
+        out: list[dict] = []
+        anchors = {n.anchor for n in self._nodes.values() if n.kind == "test"}
+        for u in self._buildable():
+            n = self._nodes[u]
+            after = sorted(f"{self.name}.{self._nodes[p].key}" for p in n.parents if self._nodes[p].kind != "source")
+            out.append({"name": f"{self.name}.{n.key}", "dataset": self.datasets[n.key].name, **({"after": after} if after else {})})
+        for u in self._buildable():
+            if u in anchors:
+                after = sorted(f"{self.name}.{self._nodes[p].key}" for p in self._test_parents(u)
+                               if self._nodes[p].kind != "source")
+                out.append({"name": f"{self.name}.{self._nodes[u].key}:tests", **({"after": after} if after else {})})
+        return out
+
     def __repr__(self) -> str:
         return f"<dbt project {self.name}: {len(self.steps)} models and seeds>"
 
@@ -244,10 +260,14 @@ class DbtPipelineDef(PipelineDef):
     project's graph (what each model reads, tags, paths, tests)."""
 
     graph: dict = {}
+    steps: list[dict] = []
 
     @functools.cached_property
     def _computed_version(self) -> str:
         return "dbt-" + hashlib.sha256(json.dumps(self.graph, sort_keys=True).encode()).hexdigest()[:12]
+
+    def planned(self) -> list[dict]:
+        return self.steps
 
 
 def _views(nodes: dict[str, _Node], parents: list[str], inputs: dict[str, DataVersion],
@@ -600,6 +620,7 @@ def project(path: str, *, sources: dict[str, Dataset | str] | None = None, name:
     pd.graph = {"format": 1, "sources": {k: ds.name for k, ds in sorted(mapped.items())},
                 "nodes": {u: {"kind": n.kind, "key": n.key, "parents": n.parents, "tags": list(n.tags), "path": n.path,
                               "anchor": n.anchor} for u, n in sorted(nodes.items())}}
+    pd.steps = proj._planned()
     _register(_model.PIPELINES, pd)
     build.__moksha_pipeline__ = pd
     proj.build = build

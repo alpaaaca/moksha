@@ -1175,7 +1175,11 @@ type Pipeline struct {
 	Loops bool `protobuf:"varint,4,opt,name=loops,proto3" json:"loops,omitempty"`
 	// Its group ("shop"), as the newest build that defines it says: the
 	// Pipelines page lists pipelines of one group under it. Empty: none.
-	Group         string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
+	Group string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
+	// Its steps when they are known before it runs (a dbt project's models),
+	// as the newest build that defines it says; empty for pipelines whose
+	// code decides its steps as it runs.
+	Steps         []*PlannedStep `protobuf:"bytes,6,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1243,6 +1247,13 @@ func (x *Pipeline) GetGroup() string {
 		return x.Group
 	}
 	return ""
+}
+
+func (x *Pipeline) GetSteps() []*PlannedStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
 }
 
 type ListRunsRequest struct {
@@ -3247,7 +3258,7 @@ var File_moksha_v1_run_proto protoreflect.FileDescriptor
 
 const file_moksha_v1_run_proto_rawDesc = "" +
 	"\n" +
-	"\x13moksha/v1/run.proto\x12\tmoksha.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8c\x01\n" +
+	"\x13moksha/v1/run.proto\x12\tmoksha.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16moksha/v1/worker.proto\"\x8c\x01\n" +
 	"\x0fPlanRunsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
@@ -3329,13 +3340,14 @@ const file_moksha_v1_run_proto_rawDesc = "" +
 	"\alast_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x06lastAt\"\x16\n" +
 	"\x14ListPipelinesRequest\"J\n" +
 	"\x15ListPipelinesResponse\x121\n" +
-	"\tpipelines\x18\x01 \x03(\v2\x13.moksha.v1.PipelineR\tpipelines\"\x82\x01\n" +
+	"\tpipelines\x18\x01 \x03(\v2\x13.moksha.v1.PipelineR\tpipelines\"\xb0\x01\n" +
 	"\bPipeline\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05loops\x18\x04 \x01(\bR\x05loops\x12\x14\n" +
-	"\x05group\x18\x05 \x01(\tR\x05group\"\x88\x03\n" +
+	"\x05group\x18\x05 \x01(\tR\x05group\x12,\n" +
+	"\x05steps\x18\x06 \x03(\v2\x16.moksha.v1.PlannedStepR\x05steps\"\x88\x03\n" +
 	"\x0fListRunsRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -3582,6 +3594,7 @@ var file_moksha_v1_run_proto_goTypes = []any{
 	(*Step)(nil),                       // 45: moksha.v1.Step
 	(*timestamppb.Timestamp)(nil),      // 46: google.protobuf.Timestamp
 	(*durationpb.Duration)(nil),        // 47: google.protobuf.Duration
+	(*PlannedStep)(nil),                // 48: moksha.v1.PlannedStep
 }
 var file_moksha_v1_run_proto_depIdxs = []int32{
 	2,  // 0: moksha.v1.PlanRunsResponse.plans:type_name -> moksha.v1.RunPlan
@@ -3600,66 +3613,67 @@ var file_moksha_v1_run_proto_depIdxs = []int32{
 	46, // 13: moksha.v1.PipelineWorker.first_at:type_name -> google.protobuf.Timestamp
 	46, // 14: moksha.v1.PipelineWorker.last_at:type_name -> google.protobuf.Timestamp
 	18, // 15: moksha.v1.ListPipelinesResponse.pipelines:type_name -> moksha.v1.Pipeline
-	46, // 16: moksha.v1.ListRunsRequest.created_after:type_name -> google.protobuf.Timestamp
-	46, // 17: moksha.v1.ListRunsRequest.created_before:type_name -> google.protobuf.Timestamp
-	41, // 18: moksha.v1.ListRunsResponse.runs:type_name -> moksha.v1.Run
-	41, // 19: moksha.v1.GetEventLogResponse.run:type_name -> moksha.v1.Run
-	27, // 20: moksha.v1.GetEventLogResponse.event_log:type_name -> moksha.v1.LoggedEvent
-	46, // 21: moksha.v1.LoggedEvent.time:type_name -> google.protobuf.Timestamp
-	30, // 22: moksha.v1.GetHistoryResponse.entries:type_name -> moksha.v1.HistoryEntry
-	46, // 23: moksha.v1.HistoryEntry.time:type_name -> google.protobuf.Timestamp
-	34, // 24: moksha.v1.ListSchedulesResponse.schedules:type_name -> moksha.v1.Schedule
-	33, // 25: moksha.v1.ListSchedulesResponse.subscriptions:type_name -> moksha.v1.Subscription
-	47, // 26: moksha.v1.Subscription.debounce:type_name -> google.protobuf.Duration
-	47, // 27: moksha.v1.Subscription.max_wait:type_name -> google.protobuf.Duration
-	46, // 28: moksha.v1.Schedule.cursor:type_name -> google.protobuf.Timestamp
-	46, // 29: moksha.v1.Schedule.next_run:type_name -> google.protobuf.Timestamp
-	41, // 30: moksha.v1.GetRunResponse.run:type_name -> moksha.v1.Run
-	46, // 31: moksha.v1.Run.created_at:type_name -> google.protobuf.Timestamp
-	46, // 32: moksha.v1.Run.finished_at:type_name -> google.protobuf.Timestamp
-	45, // 33: moksha.v1.Run.steps:type_name -> moksha.v1.Step
-	44, // 34: moksha.v1.Run.step_counts:type_name -> moksha.v1.StepCounts
-	43, // 35: moksha.v1.Run.waiting:type_name -> moksha.v1.Waiting
-	42, // 36: moksha.v1.Run.signal_waits:type_name -> moksha.v1.SignalWait
-	46, // 37: moksha.v1.SignalWait.times_out_at:type_name -> google.protobuf.Timestamp
-	46, // 38: moksha.v1.Waiting.since:type_name -> google.protobuf.Timestamp
-	46, // 39: moksha.v1.Step.scheduled_at:type_name -> google.protobuf.Timestamp
-	46, // 40: moksha.v1.Step.finished_at:type_name -> google.protobuf.Timestamp
-	37, // 41: moksha.v1.RunService.StartRun:input_type -> moksha.v1.StartRunRequest
-	39, // 42: moksha.v1.RunService.GetRun:input_type -> moksha.v1.GetRunRequest
-	35, // 43: moksha.v1.RunService.SignalRun:input_type -> moksha.v1.SignalRunRequest
-	20, // 44: moksha.v1.RunService.CancelRun:input_type -> moksha.v1.CancelRunRequest
-	22, // 45: moksha.v1.RunService.ResumeRun:input_type -> moksha.v1.ResumeRunRequest
-	19, // 46: moksha.v1.RunService.ListRuns:input_type -> moksha.v1.ListRunsRequest
-	25, // 47: moksha.v1.RunService.GetEventLog:input_type -> moksha.v1.GetEventLogRequest
-	28, // 48: moksha.v1.RunService.GetHistory:input_type -> moksha.v1.GetHistoryRequest
-	31, // 49: moksha.v1.RunService.ListSchedules:input_type -> moksha.v1.ListSchedulesRequest
-	16, // 50: moksha.v1.RunService.ListPipelines:input_type -> moksha.v1.ListPipelinesRequest
-	10, // 51: moksha.v1.RunService.ListWorkers:input_type -> moksha.v1.ListWorkersRequest
-	13, // 52: moksha.v1.RunService.GetPipelineWorkers:input_type -> moksha.v1.GetPipelineWorkersRequest
-	7,  // 53: moksha.v1.RunService.ListPools:input_type -> moksha.v1.ListPoolsRequest
-	4,  // 54: moksha.v1.RunService.ListCode:input_type -> moksha.v1.ListCodeRequest
-	0,  // 55: moksha.v1.RunService.PlanRuns:input_type -> moksha.v1.PlanRunsRequest
-	38, // 56: moksha.v1.RunService.StartRun:output_type -> moksha.v1.StartRunResponse
-	40, // 57: moksha.v1.RunService.GetRun:output_type -> moksha.v1.GetRunResponse
-	36, // 58: moksha.v1.RunService.SignalRun:output_type -> moksha.v1.SignalRunResponse
-	21, // 59: moksha.v1.RunService.CancelRun:output_type -> moksha.v1.CancelRunResponse
-	23, // 60: moksha.v1.RunService.ResumeRun:output_type -> moksha.v1.ResumeRunResponse
-	24, // 61: moksha.v1.RunService.ListRuns:output_type -> moksha.v1.ListRunsResponse
-	26, // 62: moksha.v1.RunService.GetEventLog:output_type -> moksha.v1.GetEventLogResponse
-	29, // 63: moksha.v1.RunService.GetHistory:output_type -> moksha.v1.GetHistoryResponse
-	32, // 64: moksha.v1.RunService.ListSchedules:output_type -> moksha.v1.ListSchedulesResponse
-	17, // 65: moksha.v1.RunService.ListPipelines:output_type -> moksha.v1.ListPipelinesResponse
-	11, // 66: moksha.v1.RunService.ListWorkers:output_type -> moksha.v1.ListWorkersResponse
-	14, // 67: moksha.v1.RunService.GetPipelineWorkers:output_type -> moksha.v1.GetPipelineWorkersResponse
-	8,  // 68: moksha.v1.RunService.ListPools:output_type -> moksha.v1.ListPoolsResponse
-	5,  // 69: moksha.v1.RunService.ListCode:output_type -> moksha.v1.ListCodeResponse
-	1,  // 70: moksha.v1.RunService.PlanRuns:output_type -> moksha.v1.PlanRunsResponse
-	56, // [56:71] is the sub-list for method output_type
-	41, // [41:56] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	48, // 16: moksha.v1.Pipeline.steps:type_name -> moksha.v1.PlannedStep
+	46, // 17: moksha.v1.ListRunsRequest.created_after:type_name -> google.protobuf.Timestamp
+	46, // 18: moksha.v1.ListRunsRequest.created_before:type_name -> google.protobuf.Timestamp
+	41, // 19: moksha.v1.ListRunsResponse.runs:type_name -> moksha.v1.Run
+	41, // 20: moksha.v1.GetEventLogResponse.run:type_name -> moksha.v1.Run
+	27, // 21: moksha.v1.GetEventLogResponse.event_log:type_name -> moksha.v1.LoggedEvent
+	46, // 22: moksha.v1.LoggedEvent.time:type_name -> google.protobuf.Timestamp
+	30, // 23: moksha.v1.GetHistoryResponse.entries:type_name -> moksha.v1.HistoryEntry
+	46, // 24: moksha.v1.HistoryEntry.time:type_name -> google.protobuf.Timestamp
+	34, // 25: moksha.v1.ListSchedulesResponse.schedules:type_name -> moksha.v1.Schedule
+	33, // 26: moksha.v1.ListSchedulesResponse.subscriptions:type_name -> moksha.v1.Subscription
+	47, // 27: moksha.v1.Subscription.debounce:type_name -> google.protobuf.Duration
+	47, // 28: moksha.v1.Subscription.max_wait:type_name -> google.protobuf.Duration
+	46, // 29: moksha.v1.Schedule.cursor:type_name -> google.protobuf.Timestamp
+	46, // 30: moksha.v1.Schedule.next_run:type_name -> google.protobuf.Timestamp
+	41, // 31: moksha.v1.GetRunResponse.run:type_name -> moksha.v1.Run
+	46, // 32: moksha.v1.Run.created_at:type_name -> google.protobuf.Timestamp
+	46, // 33: moksha.v1.Run.finished_at:type_name -> google.protobuf.Timestamp
+	45, // 34: moksha.v1.Run.steps:type_name -> moksha.v1.Step
+	44, // 35: moksha.v1.Run.step_counts:type_name -> moksha.v1.StepCounts
+	43, // 36: moksha.v1.Run.waiting:type_name -> moksha.v1.Waiting
+	42, // 37: moksha.v1.Run.signal_waits:type_name -> moksha.v1.SignalWait
+	46, // 38: moksha.v1.SignalWait.times_out_at:type_name -> google.protobuf.Timestamp
+	46, // 39: moksha.v1.Waiting.since:type_name -> google.protobuf.Timestamp
+	46, // 40: moksha.v1.Step.scheduled_at:type_name -> google.protobuf.Timestamp
+	46, // 41: moksha.v1.Step.finished_at:type_name -> google.protobuf.Timestamp
+	37, // 42: moksha.v1.RunService.StartRun:input_type -> moksha.v1.StartRunRequest
+	39, // 43: moksha.v1.RunService.GetRun:input_type -> moksha.v1.GetRunRequest
+	35, // 44: moksha.v1.RunService.SignalRun:input_type -> moksha.v1.SignalRunRequest
+	20, // 45: moksha.v1.RunService.CancelRun:input_type -> moksha.v1.CancelRunRequest
+	22, // 46: moksha.v1.RunService.ResumeRun:input_type -> moksha.v1.ResumeRunRequest
+	19, // 47: moksha.v1.RunService.ListRuns:input_type -> moksha.v1.ListRunsRequest
+	25, // 48: moksha.v1.RunService.GetEventLog:input_type -> moksha.v1.GetEventLogRequest
+	28, // 49: moksha.v1.RunService.GetHistory:input_type -> moksha.v1.GetHistoryRequest
+	31, // 50: moksha.v1.RunService.ListSchedules:input_type -> moksha.v1.ListSchedulesRequest
+	16, // 51: moksha.v1.RunService.ListPipelines:input_type -> moksha.v1.ListPipelinesRequest
+	10, // 52: moksha.v1.RunService.ListWorkers:input_type -> moksha.v1.ListWorkersRequest
+	13, // 53: moksha.v1.RunService.GetPipelineWorkers:input_type -> moksha.v1.GetPipelineWorkersRequest
+	7,  // 54: moksha.v1.RunService.ListPools:input_type -> moksha.v1.ListPoolsRequest
+	4,  // 55: moksha.v1.RunService.ListCode:input_type -> moksha.v1.ListCodeRequest
+	0,  // 56: moksha.v1.RunService.PlanRuns:input_type -> moksha.v1.PlanRunsRequest
+	38, // 57: moksha.v1.RunService.StartRun:output_type -> moksha.v1.StartRunResponse
+	40, // 58: moksha.v1.RunService.GetRun:output_type -> moksha.v1.GetRunResponse
+	36, // 59: moksha.v1.RunService.SignalRun:output_type -> moksha.v1.SignalRunResponse
+	21, // 60: moksha.v1.RunService.CancelRun:output_type -> moksha.v1.CancelRunResponse
+	23, // 61: moksha.v1.RunService.ResumeRun:output_type -> moksha.v1.ResumeRunResponse
+	24, // 62: moksha.v1.RunService.ListRuns:output_type -> moksha.v1.ListRunsResponse
+	26, // 63: moksha.v1.RunService.GetEventLog:output_type -> moksha.v1.GetEventLogResponse
+	29, // 64: moksha.v1.RunService.GetHistory:output_type -> moksha.v1.GetHistoryResponse
+	32, // 65: moksha.v1.RunService.ListSchedules:output_type -> moksha.v1.ListSchedulesResponse
+	17, // 66: moksha.v1.RunService.ListPipelines:output_type -> moksha.v1.ListPipelinesResponse
+	11, // 67: moksha.v1.RunService.ListWorkers:output_type -> moksha.v1.ListWorkersResponse
+	14, // 68: moksha.v1.RunService.GetPipelineWorkers:output_type -> moksha.v1.GetPipelineWorkersResponse
+	8,  // 69: moksha.v1.RunService.ListPools:output_type -> moksha.v1.ListPoolsResponse
+	5,  // 70: moksha.v1.RunService.ListCode:output_type -> moksha.v1.ListCodeResponse
+	1,  // 71: moksha.v1.RunService.PlanRuns:output_type -> moksha.v1.PlanRunsResponse
+	57, // [57:72] is the sub-list for method output_type
+	42, // [42:57] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_moksha_v1_run_proto_init() }
@@ -3667,6 +3681,7 @@ func file_moksha_v1_run_proto_init() {
 	if File_moksha_v1_run_proto != nil {
 		return
 	}
+	file_moksha_v1_worker_proto_init()
 	file_moksha_v1_run_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

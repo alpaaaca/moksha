@@ -73,6 +73,19 @@ message PipelineInfo {
   bool loops = 4;
   // Where the web UI's Pipelines page lists it ("shop"); empty: on its own.
   string group = 5;
+  // Its steps when they are known before it runs (a dbt project's models),
+  // for the web UI to draw before any run; empty for pipelines whose code
+  // decides its steps as it runs.
+  repeated PlannedStep steps = 6;
+}
+
+// PlannedStep is a step a pipeline runs, known before it runs.
+message PlannedStep {
+  string name = 1;
+  // The dataset it writes; empty: none.
+  string dataset = 2;
+  // The steps (by name, among the pipeline's) whose data it reads.
+  repeated string after = 3;
 }
 
 // DatasetRetention keeps, per partition, the latest data version and those among
