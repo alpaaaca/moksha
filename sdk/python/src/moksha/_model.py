@@ -246,7 +246,7 @@ class PipelineDef:
     def planned(self) -> list[dict]:
         """Its steps before it runs, for the web UI: [{"name", "dataset",
         "after": [names], "kind"}], read from its code (_plan); kind "run"
-        is another pipeline's run."""
+        is another pipeline's run, "dbt" a dbt project's model or tests."""
         return self._planned
 
 

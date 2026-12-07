@@ -5,7 +5,7 @@ import type { PlannedStep } from "../gen/moksha/v1/worker_pb";
 import { usePoll } from "../hooks";
 import { usePipelines } from "../pipelines";
 import { Link, type PipelineTab } from "../router";
-import { Dag, withRuns } from "./Dag";
+import { Dag, dbtSteps, withRuns } from "./Dag";
 import { PipelineRuns } from "./PipelineRuns";
 import { PipelineWorkers } from "./PipelineWorkers";
 import { Crumbs } from "./Crumbs";
@@ -128,7 +128,7 @@ function Steps({ planned, latest, loaded, now }: { planned: PlannedStep[]; lates
     ) : (
       "what it runs; no run yet"
     );
-    return <Dag steps={withRuns(planned, ran)} now={now} runs={runNames(planned)} fill note={note} />;
+    return <Dag steps={withRuns(planned, ran)} now={now} runs={runNames(planned)} dbt={dbtSteps(planned)} fill note={note} />;
   }
   if (!ran.length) return <p className="dim">{loaded && (!latest || graph.data) ? "no run has steps yet" : "loading…"}</p>;
   const note = (

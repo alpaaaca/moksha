@@ -176,7 +176,7 @@ func TestListPipelines(t *testing.T) {
 	assert.ErrorContains(t, err, "steps[1]: a twice")
 	assert.ErrorContains(t, err, "steps[2] (b): after c, which isn't one of its steps")
 	assert.ErrorContains(t, err, "steps[3]: no name")
-	assert.ErrorContains(t, err, `steps[4] (d): kind "job": want "" (a step) or "run"`)
+	assert.ErrorContains(t, err, `steps[4] (d): kind "job": want "" (a step), "run" or "dbt"`)
 }
 
 func TestListRunsAndEventLog(t *testing.T) {

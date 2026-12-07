@@ -490,9 +490,9 @@ test("a dbt project's steps show before it runs", async () => {
     loops: [],
     planned: {
       shop: [
-        { name: "shop.stg_orders", dataset: "shop.stg_orders" },
-        { name: "shop.revenue", dataset: "shop.revenue", after: ["shop.stg_orders"] },
-        { name: "shop.revenue:tests", after: ["shop.revenue"] },
+        { name: "shop.stg_orders", dataset: "shop.stg_orders", kind: "dbt" },
+        { name: "shop.revenue", dataset: "shop.revenue", after: ["shop.stg_orders"], kind: "dbt" },
+        { name: "shop.revenue:tests", after: ["shop.revenue"], kind: "dbt" },
       ],
     },
   });
@@ -502,8 +502,12 @@ test("a dbt project's steps show before it runs", async () => {
     "shop.revenueshop.revenue",
     "shop.revenue:tests",
   ]);
-  expect(within(graph).getAllByTitle("step")).toHaveLength(3); // no status: none ran
+  expect(graph.querySelectorAll(".dag-meta")).toHaveLength(0); // no status: none ran
   expect(screen.getByText("what it runs; no run yet")).toBeInTheDocument();
+  // dbt's steps wear dbt's logo in the graph; the pipeline's name doesn't.
+  expect(within(graph).getAllByTitle("a dbt model")).toHaveLength(2);
+  expect(within(graph).getByTitle("dbt tests")).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "a dbt project" })).not.toBeInTheDocument();
 
   // It zooms: in, out, back to actual size.
   const zoom = screen.getByRole("group", { name: "zoom" });

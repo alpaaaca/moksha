@@ -37,7 +37,8 @@ named `shop`:
 `name=` changes the prefix. The web UI's page for the pipeline shows
 these steps as a graph before it has ever run (as for
 [every pipeline](pipelines.md#the-graph-before-it-runs)), and after, how
-the latest run left each one. Ephemeral models are inlined by dbt into
+the latest run left each one; in the graph, dbt's steps carry dbt's
+logo. Ephemeral models are inlined by dbt into
 those that read them. Views, tables, incremental and external models are
 all the same here: a data version.
 

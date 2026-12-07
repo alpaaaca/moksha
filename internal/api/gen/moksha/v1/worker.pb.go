@@ -329,7 +329,8 @@ type PlannedStep struct {
 	// The steps (by name, among the pipeline's) whose data it reads.
 	After []string `protobuf:"bytes,3,rep,name=after,proto3" json:"after,omitempty"`
 	// Empty: a step. "run": a run of another pipeline (ctx.run), its name
-	// the pipeline's.
+	// the pipeline's. "dbt": a dbt project's model, seed or tests (the web
+	// UI marks it with dbt's logo).
 	Kind          string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

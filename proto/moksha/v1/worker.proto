@@ -87,7 +87,8 @@ message PlannedStep {
   // The steps (by name, among the pipeline's) whose data it reads.
   repeated string after = 3;
   // Empty: a step. "run": a run of another pipeline (ctx.run), its name
-  // the pipeline's.
+  // the pipeline's. "dbt": a dbt project's model, seed or tests (the web
+  // UI marks it with dbt's logo).
   string kind = 4;
 }
 

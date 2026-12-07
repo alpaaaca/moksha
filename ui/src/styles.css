@@ -339,6 +339,7 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
   color: var(--tone); background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
 }
+.dag-badge.dbt { background: color-mix(in srgb, #ff694b 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ff694b 35%, transparent); }
 .dag-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .dag-name { overflow: hidden; font: 600 13px/1.3 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
 .dag-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }

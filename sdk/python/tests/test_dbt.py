@@ -47,11 +47,11 @@ def test_a_step_per_model_and_seed_and_their_tests():
 
 def test_the_build_says_its_steps_before_it_runs():
     assert _model.PIPELINES["dbttest"].planned() == [
-        {"name": "dbttest.regions", "dataset": "dbttest.regions"},
-        {"name": "dbttest.stg_orders", "dataset": "dbttest.stg_orders"},
-        {"name": "dbttest.revenue", "dataset": "dbttest.revenue", "after": ["dbttest.regions", "dbttest.stg_orders"]},
-        {"name": "dbttest.stg_orders:tests", "after": ["dbttest.stg_orders"]},
-        {"name": "dbttest.revenue:tests", "after": ["dbttest.regions", "dbttest.revenue"]},
+        {"name": "dbttest.regions", "dataset": "dbttest.regions", "kind": "dbt"},
+        {"name": "dbttest.stg_orders", "dataset": "dbttest.stg_orders", "kind": "dbt"},
+        {"name": "dbttest.revenue", "dataset": "dbttest.revenue", "kind": "dbt", "after": ["dbttest.regions", "dbttest.stg_orders"]},
+        {"name": "dbttest.stg_orders:tests", "kind": "dbt", "after": ["dbttest.stg_orders"]},
+        {"name": "dbttest.revenue:tests", "kind": "dbt", "after": ["dbttest.regions", "dbttest.revenue"]},
     ]
     assert _model.PIPELINES["dbt_daily"].planned() == [
         {"name": "dbt_orders", "dataset": "dbttest.orders"},
@@ -167,7 +167,7 @@ def test_the_server_knows_the_steps_before_a_run(dbt_worker):
     pipelines = {p["name"]: p for p in dbt_worker.call("RunService", "ListPipelines", {})["pipelines"]}
     steps = pipelines["dbttest"]["steps"]
     assert [s["name"] for s in steps] == [s["name"] for s in _model.PIPELINES["dbttest"].planned()]
-    assert steps[2] == {"name": "dbttest.revenue", "dataset": "dbttest.revenue",
+    assert steps[2] == {"name": "dbttest.revenue", "dataset": "dbttest.revenue", "kind": "dbt",
                         "after": ["dbttest.regions", "dbttest.stg_orders"]}
     assert pipelines["dbt_daily"]["steps"][1] == {"name": "dbttest", "kind": "run", "after": ["dbt_orders"]}
 

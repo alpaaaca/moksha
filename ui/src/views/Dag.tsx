@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { StepSchema, type Run, type Step } from "../gen/moksha/v1/run_pb";
 import type { PlannedStep } from "../gen/moksha/v1/worker_pb";
 import { checkpointed, clock, duration, stepStatus, Status, took } from "../format";
-import { Icon } from "../icons";
+import { DbtMark, Icon } from "../icons";
 import { navigate } from "../router";
 
 const W = 220; // node width
@@ -42,6 +42,9 @@ export function withRuns(planned: PlannedStep[], ran: Step[]): Step[] {
   const names = new Set(planned.map((p) => p.name));
   return [...out, ...sorted.filter((r) => !names.has(r.name))];
 }
+
+// dbtSteps: the planned steps that are a dbt project's models and tests.
+export const dbtSteps = (planned: PlannedStep[]) => new Set(planned.filter((p) => p.kind === "dbt").map((p) => p.name));
 
 // layout puts each step in the column after the steps it reads from, and
 // folds steps of one name in one column into one node (a fan-out of 100
@@ -109,6 +112,7 @@ function groupStatus(steps: Step[]): string {
 // fills the page). fill: it takes the rest of the page's height (a
 // pipeline's Steps tab); otherwise it is as tall as it needs, up to a limit.
 // note: a line about what the graph shows, in its corner.
+// dbt: the nodes (by name) that are a dbt project's, marked with its logo.
 export function Dag({
   steps,
   now,
@@ -118,6 +122,7 @@ export function Dag({
   runs,
   fill = false,
   note,
+  dbt,
 }: {
   steps: Step[];
   now: number;
@@ -127,6 +132,7 @@ export function Dag({
   runs?: Map<string, Run | undefined>;
   fill?: boolean;
   note?: ReactNode;
+  dbt?: Set<string>;
 }) {
   const { nodes, edges } = layout(steps);
   const child = (n: Node) => (n.steps.every((l) => l.seq < 0) ? runs?.get(n.name) : undefined);
@@ -203,9 +209,15 @@ export function Dag({
               onClick={pick}
               title={c ? "open this run" : pick ? "show its logs" : undefined}
             >
-              <div className="dag-badge" title={isRun ? "a run of another pipeline" : quiet ? "step" : st}>
-                <Icon name={isRun ? "runs" : quiet ? "step" : st} />
-              </div>
+              {dbt?.has(n.name) ? (
+                <div className="dag-badge dbt" title={n.name.endsWith(":tests") ? "dbt tests" : "a dbt model"}>
+                  <DbtMark size={14} title={quiet ? "step" : st} />
+                </div>
+              ) : (
+                <div className="dag-badge" title={isRun ? "a run of another pipeline" : quiet ? "step" : st}>
+                  <Icon name={isRun ? "runs" : quiet ? "step" : st} />
+                </div>
+              )}
               <div className="dag-body">
                 <div className="dag-name" title={n.name}>
                   {n.name}

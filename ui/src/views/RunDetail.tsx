@@ -9,7 +9,7 @@ import { Link } from "../router";
 import { Hint } from "../words";
 import { Icon } from "../icons";
 import { Crumbs } from "./Crumbs";
-import { Dag, withRuns } from "./Dag";
+import { Dag, dbtSteps, withRuns } from "./Dag";
 import { runNames } from "./Pipeline";
 import { History } from "./History";
 import { Logs } from "./Logs";
@@ -131,7 +131,7 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
       <h2>
         Steps <Hint word="step" />
       </h2>
-      {graph.length > 0 && <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} />}
+      {graph.length > 0 && <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} dbt={dbtSteps(planned)} />}
       {graph.some((l) => l.seq < 0 && !children.data?.runs.some((c) => c.name === l.name)) && <p className="dim small">plain: {open ? "not run yet" : "not in this run"}</p>}
       {h.steps.length === 0 ? (
         <p className="dim">none yet</p>

@@ -158,7 +158,8 @@ export type PlannedStep = Message<"moksha.v1.PlannedStep"> & {
 
   /**
    * Empty: a step. "run": a run of another pipeline (ctx.run), its name
-   * the pipeline's.
+   * the pipeline's. "dbt": a dbt project's model, seed or tests (the web
+   * UI marks it with dbt's logo).
    *
    * @generated from field: string kind = 4;
    */

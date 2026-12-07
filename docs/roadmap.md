@@ -394,7 +394,8 @@ each is one PR:
    calls, the pipelines it runs (`PlannedStep.kind` "run") and which
    results reach which, and sends that as the planned steps. The pipeline
    page and each run's page draw it, ran steps with their status, the rest
-   plain (not yet, or not in that run).
+   plain (not yet, or not in that run). A dbt project's planned steps say
+   `kind` "dbt": the web UI's graph marks them with dbt's logo.
    ✅ **Data versions in lists, dicts and dataclasses are inputs**: passed
    to a step inside its arguments, each is an input named by its path
    (`parts/0`), so lineage and the run's graph have them and the

@@ -599,8 +599,8 @@ func validatePlannedSteps(steps []state.PlannedStep) error {
 		case names[s.Name]:
 			errs = append(errs, fmt.Errorf("steps[%d]: %s twice", i, s.Name))
 		}
-		if s.Kind != "" && s.Kind != "run" {
-			errs = append(errs, fmt.Errorf("steps[%d] (%s): kind %q: want \"\" (a step) or \"run\"", i, s.Name, s.Kind))
+		if s.Kind != "" && s.Kind != "run" && s.Kind != "dbt" {
+			errs = append(errs, fmt.Errorf("steps[%d] (%s): kind %q: want \"\" (a step), \"run\" or \"dbt\"", i, s.Name, s.Kind))
 		}
 		names[s.Name] = true
 	}
