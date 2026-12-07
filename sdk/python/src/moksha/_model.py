@@ -237,6 +237,12 @@ class PipelineDef:
 
         return _codeversion.loops(self.fn)
 
+    def planned(self) -> list[dict]:
+        """Its steps when they are known before it runs, for the web UI:
+        [{"name", "dataset", "after": [names]}]. None known for pipeline
+        code, which decides its steps as it runs."""
+        return []
+
 
 @dataclass
 class StepDef:

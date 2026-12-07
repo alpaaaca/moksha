@@ -4,6 +4,7 @@ package moksha.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "moksha/v1/worker.proto";
 
 option go_package = "github.com/alper/moksha/internal/api/gen/moksha/v1;mokshav1";
 
@@ -202,6 +203,10 @@ message Pipeline {
   // Its group ("shop"), as the newest build that defines it says: the
   // Pipelines page lists pipelines of one group under it. Empty: none.
   string group = 5;
+  // Its steps when they are known before it runs (a dbt project's models),
+  // as the newest build that defines it says; empty for pipelines whose
+  // code decides its steps as it runs.
+  repeated PlannedStep steps = 6;
 }
 
 message ListRunsRequest {

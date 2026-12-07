@@ -34,7 +34,9 @@ named `shop`:
 | A step per model's tests | `shop.revenue:tests` | Runs after the model; a failed test fails the build |
 | A pipeline | `shop` | `shop.build`: runs the selected models in dbt's order |
 
-`name=` changes the prefix. Ephemeral models are inlined by dbt into
+`name=` changes the prefix. The web UI's page for the pipeline shows
+these steps as a graph before it has ever run, and after, how the latest
+run left each one. Ephemeral models are inlined by dbt into
 those that read them. Views, tables, incremental and external models are
 all the same here: a data version.
 
@@ -97,7 +99,8 @@ on sources and unit tests don't run.
 moksha runs what dbt compiled, from `target/manifest.json`. With
 `compile="auto"` (the default), loading the definition runs `dbt compile`
 when the manifest is older than the project's files, so after you edit
-a model, the next worker start (`moksha dev` restarts them) compiles it.
+a model, the next worker start compiles it: `moksha dev` deploys again
+when a file of the dbt project changes (not what dbt writes there).
 dbt uses the project's `profiles.yml`, else `~/.dbt`; `target=` and
 `profiles_dir=` choose. With dbt not installed where the workers run (an
 image with only DuckDB), ship the compiled `target/manifest.json` with

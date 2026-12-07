@@ -254,8 +254,9 @@ scales them, as processes on one machine or as pods on Kubernetes.
 4. ✅ **`moksha dev` on deploy**: in a directory with a project file
    (or `--config` naming one), dev starts the server, its data in
    `.moksha` next to the file, and deploys the directory in place (the
-   process launcher, `--python`). It looks at the Python files,
-   `pyproject.toml` and the project file every second and deploys again
+   process launcher, `--python`). It looks at the Python and SQL files,
+   `pyproject.toml`, the project file and the files of dbt projects (not
+   what dbt writes in them) every second and deploys again
    once a change has settled, saying which steps run again; a deploy that
    fails (a syntax error) is printed and the next change tries again. A
    dev started on code the server already runs (same build, directory,

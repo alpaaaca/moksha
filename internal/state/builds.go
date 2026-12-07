@@ -2,6 +2,7 @@ package state
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -28,8 +29,16 @@ func (t *Tx) PutBuild(v Build) error {
 	}
 	for _, run := range v.Pipelines {
 		info := v.Info[run]
-		if err := t.exec(`INSERT INTO build_pipelines (build_id, run, title, description, loops, group_name) VALUES (?, ?, ?, ?, ?, ?)
-			ON CONFLICT (build_id, run) DO NOTHING`, v.ID, run, info.Title, info.Description, info.Loops, info.Group); err != nil {
+		steps := ""
+		if len(info.Steps) > 0 {
+			b, err := json.Marshal(info.Steps)
+			if err != nil {
+				return err
+			}
+			steps = string(b)
+		}
+		if err := t.exec(`INSERT INTO build_pipelines (build_id, run, title, description, loops, group_name, steps_json) VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (build_id, run) DO NOTHING`, v.ID, run, info.Title, info.Description, info.Loops, info.Group, steps); err != nil {
 			return err
 		}
 	}
@@ -49,12 +58,29 @@ type RunInfo struct {
 	Description string `json:"description,omitempty"`
 	Loops       bool   `json:"loops,omitempty"` // it can continue as new
 	Group       string `json:"group,omitempty"` // where the Pipelines page lists it
+	// Steps are its steps when they are known before it runs (a dbt
+	// project's models), for the web UI to draw; none for most pipelines,
+	// whose code decides its steps as it runs.
+	Steps []PlannedStep `json:"steps,omitempty"`
+}
+
+// IsZero reports whether i says nothing.
+func (i RunInfo) IsZero() bool {
+	return i.Title == "" && i.Description == "" && !i.Loops && i.Group == "" && len(i.Steps) == 0
+}
+
+// PlannedStep is a step a pipeline runs, known before it runs: its name,
+// the dataset it writes ("" for none) and the steps whose data it reads.
+type PlannedStep struct {
+	Name    string   `json:"name"`
+	Dataset string   `json:"dataset,omitempty"`
+	After   []string `json:"after,omitempty"`
 }
 
 // pipelinesSQL is every pipeline as the newest build that defines it has
 // it, and whether it is a loop.
 const pipelinesSQL = `
-	SELECT bh.run, bh.title, bh.description, bh.group_name,
+	SELECT bh.run, bh.title, bh.description, bh.group_name, bh.steps_json,
 		bh.loops OR EXISTS (
 			SELECT 1 FROM runs r
 			WHERE r.name = bh.run AND r.status = 'continued' AND r.created_at >= b.registered_at) AS loops
@@ -76,8 +102,16 @@ type Pipeline struct {
 func (s *Store) ListPipelines(ctx context.Context) ([]Pipeline, error) {
 	return queryAll(ctx, s.r, func(sc interface{ Scan(...any) error }) (Pipeline, error) {
 		var p Pipeline
-		err := sc.Scan(&p.Name, &p.Title, &p.Description, &p.Group, &p.Loops)
-		return p, err
+		var steps string
+		if err := sc.Scan(&p.Name, &p.Title, &p.Description, &p.Group, &steps, &p.Loops); err != nil {
+			return p, err
+		}
+		if steps != "" {
+			if err := json.Unmarshal([]byte(steps), &p.Steps); err != nil {
+				return p, err
+			}
+		}
+		return p, nil
 	}, pipelinesSQL+` ORDER BY bh.run`)
 }
 

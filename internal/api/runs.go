@@ -345,7 +345,11 @@ func (s *RunServer) ListPipelines(ctx context.Context, _ *connect.Request[moksha
 	}
 	out := &mokshav1.ListPipelinesResponse{}
 	for _, p := range ps {
-		out.Pipelines = append(out.Pipelines, &mokshav1.Pipeline{Name: p.Name, Title: p.Title, Description: p.Description, Loops: p.Loops, Group: p.Group})
+		m := &mokshav1.Pipeline{Name: p.Name, Title: p.Title, Description: p.Description, Loops: p.Loops, Group: p.Group}
+		for _, s := range p.Steps {
+			m.Steps = append(m.Steps, &mokshav1.PlannedStep{Name: s.Name, Dataset: s.Dataset, After: s.After})
+		}
+		out.Pipelines = append(out.Pipelines, m)
 	}
 	return connect.NewResponse(out), nil
 }

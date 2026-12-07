@@ -45,6 +45,17 @@ def test_a_step_per_model_and_seed_and_their_tests():
     assert _model.PIPELINES["dbttest"].title == "dbt: dbttest"
 
 
+def test_the_build_says_its_steps_before_it_runs():
+    assert _model.PIPELINES["dbttest"].planned() == [
+        {"name": "dbttest.regions", "dataset": "dbttest.regions"},
+        {"name": "dbttest.stg_orders", "dataset": "dbttest.stg_orders"},
+        {"name": "dbttest.revenue", "dataset": "dbttest.revenue", "after": ["dbttest.regions", "dbttest.stg_orders"]},
+        {"name": "dbttest.stg_orders:tests", "after": ["dbttest.stg_orders"]},
+        {"name": "dbttest.revenue:tests", "after": ["dbttest.regions", "dbttest.revenue"]},
+    ]
+    assert _model.PIPELINES["dbt_daily"].planned() == [], "pipeline code decides as it runs"
+
+
 def test_selection():
     assert keys(shop.select()) == ["regions", "stg_orders", "revenue"], "in build order"
     assert keys(shop.select("revenue")) == ["revenue"]
@@ -131,6 +142,15 @@ def dbt_worker(server, tmp_path_factory):
 
 def steps_of(client, run_id):
     return {s["name"]: s for s in client.get_run(run_id).get("steps", [])}
+
+
+def test_the_server_knows_the_steps_before_a_run(dbt_worker):
+    pipelines = {p["name"]: p for p in dbt_worker.call("RunService", "ListPipelines", {})["pipelines"]}
+    steps = pipelines["dbttest"]["steps"]
+    assert [s["name"] for s in steps] == [s["name"] for s in _model.PIPELINES["dbttest"].planned()]
+    assert steps[2] == {"name": "dbttest.revenue", "dataset": "dbttest.revenue",
+                        "after": ["dbttest.regions", "dbttest.stg_orders"]}
+    assert "steps" not in pipelines["dbt_daily"]
 
 
 def test_a_build_reuses_what_didnt_change(dbt_worker):

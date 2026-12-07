@@ -89,9 +89,12 @@ func (c *Core) registerBuild(req BuildRequest) error {
 	if err := validateDatasets(req.Datasets); err != nil {
 		return fmt.Errorf("build %s: %w", req.ID, err)
 	}
-	for name := range req.Info {
+	for name, i := range req.Info {
 		if !slices.Contains(runs, name) {
 			return fmt.Errorf("%w: build %s: info for pipeline %s, which it does not define", ErrInvalid, req.ID, name)
+		}
+		if err := validatePlannedSteps(i.Steps); err != nil {
+			return fmt.Errorf("%w: build %s: pipeline %s: %v", ErrInvalid, req.ID, name, err)
 		}
 	}
 	steps := map[string]string{}
@@ -104,7 +107,7 @@ func (c *Core) registerBuild(req BuildRequest) error {
 	c.addBuild(req.ID, steps, runs)
 	info := map[string]state.RunInfo{}
 	for name, i := range req.Info {
-		if i != (state.RunInfo{}) {
+		if !i.IsZero() {
 			info[name] = i
 		}
 	}
@@ -582,4 +585,28 @@ func (c *Core) previousRun(tenant, branch string, fpi fingerprintInputs) (finger
 		}
 	}
 	return fingerprintInputs{}, false
+}
+
+// validatePlannedSteps checks a pipeline's planned steps: named, each once,
+// reading only steps among them. All problems at once.
+func validatePlannedSteps(steps []state.PlannedStep) error {
+	names := map[string]bool{}
+	var errs []error
+	for i, s := range steps {
+		switch {
+		case s.Name == "":
+			errs = append(errs, fmt.Errorf("steps[%d]: no name", i))
+		case names[s.Name]:
+			errs = append(errs, fmt.Errorf("steps[%d]: %s twice", i, s.Name))
+		}
+		names[s.Name] = true
+	}
+	for i, s := range steps {
+		for _, a := range s.After {
+			if !names[a] {
+				errs = append(errs, fmt.Errorf("steps[%d] (%s): after %s, which isn't one of its steps", i, s.Name, a))
+			}
+		}
+	}
+	return errors.Join(errs...)
 }

@@ -383,7 +383,9 @@ def registration(build: str) -> dict[str, Any]:
             i["loops"] = True
         if d.group:
             i["group"] = d.group
-        if d.title or d.description or "loops" in i or "group" in i:
+        if steps := d.planned():
+            i["steps"] = steps
+        if d.title or d.description or "loops" in i or "group" in i or "steps" in i:
             info.append(i)
     return {"buildId": build, "pipelines": sorted(_model.PIPELINES), "stepVersions": versions,
             "schedules": schedules, "subscriptions": subscriptions, "datasets": retention,

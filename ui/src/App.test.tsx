@@ -22,7 +22,14 @@ function run(id: string, name: string, status: string, extra: MessageInitShape<t
 
 // Runs and loops to serve in place of the usual ones.
 // groups: each pipeline's group (none: in no group); projects: each deployed project's pipelines.
-type World = { runs: ReturnType<typeof run>[]; loops: string[]; groups?: Record<string, string>; projects?: Record<string, string[]> };
+// planned: pipelines' steps known before they run (a dbt project's).
+type World = {
+  runs: ReturnType<typeof run>[];
+  loops: string[];
+  groups?: Record<string, string>;
+  projects?: Record<string, string[]>;
+  planned?: Record<string, { name: string; dataset?: string; after?: string[] }[]>;
+};
 
 // A RunService in memory, recording what the UI asked.
 function fakeServer(world?: World) {
@@ -148,8 +155,12 @@ function fakeServer(world?: World) {
       },
       listPipelines() {
         if (world) {
-          const names = new Set([...world.runs.map((h) => h.name), ...world.loops]);
-          return { pipelines: [...names].map((name) => ({ name, loops: world.loops.includes(name), group: world.groups?.[name] ?? "" })) };
+          const names = new Set([...world.runs.map((h) => h.name), ...world.loops, ...Object.keys(world.planned ?? {})]);
+          return {
+            pipelines: [...names].map((name) => ({
+              name, loops: world.loops.includes(name), group: world.groups?.[name] ?? "", steps: world.planned?.[name] ?? [],
+            })),
+          };
         }
         return { pipelines: [{ name: "daily", title: "Daily revenue", description: "Orders to a report, per day.", group: "revenue" }, { name: "hourly", group: "revenue" }] };
       },
@@ -222,19 +233,27 @@ test("a group's Pipelines page: each pipeline's meta information, not its runs",
   await waitFor(() => expect(window.location.hash).toBe("#/pipelines/daily"));
 });
 
-test("a pipeline opens on its runs; a tab each for its workers and starting one", async () => {
+test("a pipeline opens on its steps; a tab each for its runs, workers and starting one", async () => {
   const { calls } = show("#/pipelines/daily");
   expect(await screen.findByRole("heading", { name: "Daily revenue" })).toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent("GroupsrevenueDaily revenue");
   expect(screen.getByText(/on a schedule/)).toHaveTextContent("0 3 * * * (Europe/Berlin), daily data");
   expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
   const tabs = screen.getByRole("tablist", { name: "pipeline" });
-  expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Runs", "Steps", "Workers", "Start a run"]);
-  expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent("Runs");
+  expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Runs", "Workers", "Start a run"]);
+  expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent("Steps");
   // Other tabs' content isn't there, nor asked for.
   expect(screen.queryByLabelText("inputs")).not.toBeInTheDocument();
   expect(calls.getPipelineWorkers).toBeUndefined();
 
+  // Its steps as a graph, as in the latest run, with what each writes.
+  const graph = await screen.findByRole("list", { name: "steps graph" });
+  expect(within(graph).getAllByRole("listitem").map((n) => n.textContent)).toEqual(["extractraw.orders", "buildmart.revenue", "report"]);
+  expect(within(graph).getByTitle("writes raw.orders")).toHaveTextContent("raw.orders");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+  await userEvent.click(within(tabs).getByRole("tab", { name: "Runs" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/pipelines/daily/runs"));
   const panel = screen.getByRole("tabpanel", { name: "Runs" });
   const runs = await within(panel).findByRole("table");
   expect(within(runs).getByText("2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
@@ -243,17 +262,8 @@ test("a pipeline opens on its runs; a tab each for its workers and starting one"
   expect(calls.listRuns.at(-1)).toMatchObject({ name: "daily", statuses: ["completed"] });
   expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
 
-  // Its steps as a graph, as in the latest run, with what each writes.
-  await userEvent.click(within(tabs).getByRole("tab", { name: "Steps" }));
-  await waitFor(() => expect(window.location.hash).toBe("#/pipelines/daily/steps"));
-  const graph = await screen.findByRole("list", { name: "steps graph" });
-  expect(within(graph).getAllByRole("listitem").map((n) => n.textContent)).toEqual(["extractraw.orders", "buildmart.revenue", "report"]);
-  expect(within(graph).getByTitle("writes raw.orders")).toHaveTextContent("raw.orders");
-  expect(screen.queryByRole("table")).not.toBeInTheDocument();
-
   // A run opens.
-  await userEvent.click(within(tabs).getByRole("tab", { name: "Runs" }));
-  await userEvent.click(within(await screen.findByRole("table")).getByText("2026-10-23"));
+  await userEvent.click(within(within(panel).getByRole("table")).getByText("2026-10-23"));
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD"));
 
   // Starting a run: the inputs start as the latest run's.
@@ -281,7 +291,7 @@ test("a pipeline opens on its runs; a tab each for its workers and starting one"
 });
 
 test("a pipeline's runs narrow to a day (UTC), then to an hour of it", async () => {
-  const { calls } = show("#/pipelines/daily");
+  const { calls } = show("#/pipelines/daily/runs");
   const panel = await screen.findByRole("tabpanel", { name: "Runs" });
   await within(panel).findByRole("table");
   expect(screen.getByLabelText("hour (UTC)")).toBeDisabled(); // an hour only within a day
@@ -462,12 +472,36 @@ test("a pipeline: the workers that worked on its runs", async () => {
   expect(calls.getPipelineWorkers[0]).toMatchObject({ name: "daily", runs: 100 });
 });
 
-test("pipeline tabs have their own URLs; the runs' is the pipeline's", () => {
+test("pipeline tabs have their own URLs; the steps' is the pipeline's", () => {
   expect(parse("#/pipelines/daily/workers")).toEqual({ name: "pipeline", run: "daily", tab: "workers" });
-  expect(parse("#/pipelines/daily/runs")).toEqual({ name: "pipeline", run: "daily" });
-  expect(parse("#/pipelines/daily/overview")).toEqual({ name: "pipeline", run: "daily" }); // the tab that was: its runs now
+  expect(parse("#/pipelines/daily/runs")).toEqual({ name: "pipeline", run: "daily", tab: "runs" });
+  expect(parse("#/pipelines/daily/steps")).toEqual({ name: "pipeline", run: "daily" });
+  expect(parse("#/pipelines/daily/overview")).toEqual({ name: "pipeline", run: "daily" }); // a tab that was: its steps now
   expect(parse("#/pipelines/daily/nope")).toEqual({ name: "pipeline", run: "daily" });
-  expect(href({ name: "pipeline", run: "daily", tab: "runs" })).toBe("#/pipelines/daily");
+  expect(href({ name: "pipeline", run: "daily", tab: "steps" })).toBe("#/pipelines/daily");
+  expect(href({ name: "pipeline", run: "daily", tab: "runs" })).toBe("#/pipelines/daily/runs");
+});
+
+test("a dbt project's steps show before it runs", async () => {
+  show("#/pipelines/shop", {
+    runs: [],
+    loops: [],
+    planned: {
+      shop: [
+        { name: "shop.stg_orders", dataset: "shop.stg_orders" },
+        { name: "shop.revenue", dataset: "shop.revenue", after: ["shop.stg_orders"] },
+        { name: "shop.revenue:tests", after: ["shop.revenue"] },
+      ],
+    },
+  });
+  const graph = await screen.findByRole("list", { name: "steps graph" });
+  expect(within(graph).getAllByRole("listitem").map((n) => n.textContent)).toEqual([
+    "shop.stg_ordersshop.stg_orders",
+    "shop.revenueshop.revenue",
+    "shop.revenue:tests",
+  ]);
+  expect(within(graph).getAllByTitle("step")).toHaveLength(3); // no status: none ran
+  expect(screen.getByText("what it runs; no run yet")).toBeInTheDocument();
 });
 
 test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or run", async () => {
