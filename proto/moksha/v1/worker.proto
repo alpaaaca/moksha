@@ -73,9 +73,9 @@ message PipelineInfo {
   bool loops = 4;
   // Where the web UI's Pipelines page lists it ("shop"); empty: on its own.
   string group = 5;
-  // Its steps when they are known before it runs (a dbt project's models),
-  // for the web UI to draw before any run; empty for pipelines whose code
-  // decides its steps as it runs.
+  // Its steps before it runs, for the web UI to draw: a dbt project's
+  // models, or what the SDK reads from pipeline code (the steps it calls
+  // and which results reach which). A picture, not what a run does.
   repeated PlannedStep steps = 6;
 }
 
@@ -86,6 +86,9 @@ message PlannedStep {
   string dataset = 2;
   // The steps (by name, among the pipeline's) whose data it reads.
   repeated string after = 3;
+  // Empty: a step. "run": a run of another pipeline (ctx.run), its name
+  // the pipeline's.
+  string kind = 4;
 }
 
 // DatasetRetention keeps, per partition, the latest data version and those among

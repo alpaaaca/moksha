@@ -9,7 +9,8 @@ import { Link } from "../router";
 import { Hint } from "../words";
 import { Icon } from "../icons";
 import { Crumbs } from "./Crumbs";
-import { Dag } from "./Dag";
+import { Dag, withRuns } from "./Dag";
+import { runNames } from "./Pipeline";
 import { History } from "./History";
 import { Logs } from "./Logs";
 import { Waiting, Workers } from "./Waiting";
@@ -44,6 +45,9 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
   const now = Date.now();
   const t = took(h.createdAt, h.finishedAt, now);
   const selected = picked ?? h.steps.find((l) => l.status === "failed")?.seq ?? 0;
+  // The pipeline's planned steps with this run's: what is still to come shows too.
+  const planned = pipelines.info(h.name)?.steps ?? [];
+  const graph = withRuns(planned, h.steps);
   const pick = (seq: number) => {
     setPicked(seq);
     document.getElementById("logs")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -127,12 +131,13 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
       <h2>
         Steps <Hint word="step" />
       </h2>
+      {graph.length > 0 && <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} />}
+      {graph.some((l) => l.seq < 0 && !children.data?.runs.some((c) => c.name === l.name)) && <p className="dim small">plain: {open ? "not run yet" : "not in this run"}</p>}
       {h.steps.length === 0 ? (
         <p className="dim">none yet</p>
       ) : (
         <>
           <Durability run={h} open={open} />
-          <Dag steps={h.steps} now={now} selected={selected} onSelect={pick} />
           <Steps run={h} now={now} selected={selected} onSelect={pick} />
           <div id="logs">
             <Logs runId={h.id} steps={h.steps} seq={selected} onSelect={setPicked} open={open} />

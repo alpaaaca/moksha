@@ -159,22 +159,24 @@ func TestListPipelines(t *testing.T) {
 		{Name: "shop.stg_orders", Dataset: "shop.stg_orders"},
 		{Name: "shop.revenue", Dataset: "shop.revenue", After: []string{"shop.stg_orders"}},
 		{Name: "shop.revenue:tests", After: []string{"shop.revenue"}},
+		{Name: "report", Kind: "run", After: []string{"shop.revenue"}},
 	}
 	require.NoError(t, register("b5", &mokshav1.PipelineInfo{Pipeline: "daily", Steps: steps}))
 	got, err = runs.ListPipelines(ctx, connect.NewRequest(&mokshav1.ListPipelinesRequest{}))
 	require.NoError(t, err)
-	require.Len(t, got.Msg.Pipelines[0].Steps, 3)
+	require.Len(t, got.Msg.Pipelines[0].Steps, 4)
 	for i, s := range got.Msg.Pipelines[0].Steps {
 		assert.True(t, proto.Equal(steps[i], s), s.Name)
 	}
 	assert.Empty(t, got.Msg.Pipelines[1].Steps)
 
 	err = register("b6", &mokshav1.PipelineInfo{Pipeline: "daily", Steps: []*mokshav1.PlannedStep{
-		{Name: "a"}, {Name: "a"}, {Name: "b", After: []string{"c"}}, {}}})
+		{Name: "a"}, {Name: "a"}, {Name: "b", After: []string{"c"}}, {}, {Name: "d", Kind: "job"}}})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	assert.ErrorContains(t, err, "steps[1]: a twice")
 	assert.ErrorContains(t, err, "steps[2] (b): after c, which isn't one of its steps")
 	assert.ErrorContains(t, err, "steps[3]: no name")
+	assert.ErrorContains(t, err, `steps[4] (d): kind "job": want "" (a step) or "run"`)
 }
 
 func TestListRunsAndEventLog(t *testing.T) {

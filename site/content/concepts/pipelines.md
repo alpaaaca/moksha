@@ -27,7 +27,21 @@ the run, with the exception as the reason.
 
 It is ordinary Python: `if`, `for`, `try`/`except`, helpers, classes. The
 order in which it calls `ctx` is the shape of the run. There is no DAG to
-declare; the web UI draws one from what runs actually did.
+declare.
+
+## The graph before it runs
+
+The web UI draws a pipeline's steps before it has ever run, read from its
+code: the SDK reads the function (it runs nothing) for the steps it calls
+and the pipelines it runs (`ctx.run`), and draws an arrow wherever a
+step's result reaches another's arguments (through variables, lists,
+`gather`, helpers you pass `ctx` to), or a step reads a dataset another
+writes (a SQL step's inputs, `ctx.latest_version`). A step that reads no
+step's data comes after the call before it that the code waits for
+(`ctx.step`, `ctx.run`, `gather`). A loop or an `if` shows its steps once. A run's page shows the same graph, the steps that
+ran with their status and the rest plain: still to come, or not in this
+run. It is a picture, not what a run does: a step the code chooses as it
+runs (`ctx.step(steps[name])`) isn't in it until a run calls it.
 
 ## ctx
 

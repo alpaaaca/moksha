@@ -1,26 +1,69 @@
-import type { Step } from "../gen/moksha/v1/run_pb";
+import { create } from "@bufbuild/protobuf";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+
+import { StepSchema, type Run, type Step } from "../gen/moksha/v1/run_pb";
+import type { PlannedStep } from "../gen/moksha/v1/worker_pb";
 import { checkpointed, clock, duration, stepStatus, Status, took } from "../format";
 import { Icon } from "../icons";
+import { navigate } from "../router";
 
 const W = 220; // node width
 const H = 84; // node height
 const GX = 72; // gap between columns
 const GY = 20; // gap between rows
+const PAD = 32; // room around the graph when it is fitted
+const GRID = 20; // the canvas grid, at zoom 1
+const MIN_K = 0.2;
+const MAX_K = 2.5;
+const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
 
 type Node = { key: string; name: string; col: number; row: number; steps: Step[]; dataset: string };
 
+// withRuns draws a pipeline's planned steps (read from its code before it
+// runs) together with the steps a run ran: each ran step as it is, with
+// the planned edges to and from its name too, and each planned step the
+// run has none of as a plain node (no status: not run, or not yet), with a
+// negative seq. Ran steps the plan doesn't know come after, as they ran.
+export function withRuns(planned: PlannedStep[], ran: Step[]): Step[] {
+  const sorted = [...ran].sort((a, b) => a.seq - b.seq);
+  const ranOf = new Map<string, Step[]>();
+  for (const r of sorted) ranOf.set(r.name, [...(ranOf.get(r.name) ?? []), r]);
+  const seqsOf = new Map<string, number[]>(planned.map((p, i) => [p.name, ranOf.get(p.name)?.map((r) => r.seq) ?? [-(i + 1)]]));
+  const out: Step[] = [];
+  planned.forEach((p, i) => {
+    const after = p.after.flatMap((a) => seqsOf.get(a) ?? []);
+    const rs = ranOf.get(p.name);
+    if (!rs) {
+      out.push(create(StepSchema, { seq: -(i + 1), name: p.name, dataset: p.dataset, after }));
+      return;
+    }
+    for (const r of rs) out.push(create(StepSchema, { ...r, after: [...new Set([...r.after, ...after])] }));
+  });
+  const names = new Set(planned.map((p) => p.name));
+  return [...out, ...sorted.filter((r) => !names.has(r.name))];
+}
+
 // layout puts each step in the column after the steps it reads from, and
 // folds steps of one name in one column into one node (a fan-out of 100
-// extracts is one box, "100 ×").
+// extracts is one box, "100 ×"). Rows follow the order of steps.
 export function layout(steps: Step[]): { nodes: Node[]; edges: [Node, Node][] } {
+  const bySeq = new Map(steps.map((l) => [l.seq, l]));
   const col = new Map<number, number>(); // seq → column
+  const column = (l: Step, path: Set<number>): number => {
+    if (col.has(l.seq)) return col.get(l.seq)!;
+    path.add(l.seq);
+    // data versions from outside the run start a column; a loop in a plan is cut
+    const from = l.after.map((a) => bySeq.get(a)).filter((a): a is Step => !!a && !path.has(a.seq));
+    const c = from.length ? Math.max(...from.map((a) => column(a, path) + 1)) : 0;
+    path.delete(l.seq);
+    col.set(l.seq, c);
+    return c;
+  };
   const nodeOf = new Map<number, Node>(); // seq → node
   const nodes: Node[] = [];
   const rows: number[] = [];
-  for (const l of [...steps].sort((a, b) => a.seq - b.seq)) {
-    const known = l.after.filter((a) => col.has(a)); // data versions from outside the run start a column
-    const c = known.length ? Math.max(...known.map((a) => col.get(a)! + 1)) : 0;
-    col.set(l.seq, c);
+  for (const l of steps) {
+    const c = column(l, new Set());
     const key = `${c}:${l.name}`;
     let n = nodes.find((x) => x.key === key);
     if (!n) {
@@ -58,30 +101,62 @@ function groupStatus(steps: Step[]): string {
 // Dag draws a run's steps as cards in columns on a canvas, with curves from
 // the steps whose data versions each one reads. plain: no statuses (a
 // pipeline's steps rather than a run's).
+// runs: the nodes that are runs of other pipelines (planned ctx.run), by
+// name, each with the run's child run of that name if it has one: the node
+// shows how that run went, and opens it.
+// The graph sits in a viewport: it opens fitted, zooms (the buttons, a
+// pinch, or ⌘/Ctrl and the wheel) and pans (dragging, or scrolling when it
+// fills the page). fill: it takes the rest of the page's height (a
+// pipeline's Steps tab); otherwise it is as tall as it needs, up to a limit.
+// note: a line about what the graph shows, in its corner.
 export function Dag({
   steps,
   now,
   plain = false,
   selected = 0,
   onSelect,
+  runs,
+  fill = false,
+  note,
 }: {
   steps: Step[];
   now: number;
   plain?: boolean;
   selected?: number; // a step's seq, to mark its node
-  onSelect?: (seq: number) => void; // clicking a node picks its (first) step
+  onSelect?: (seq: number) => void; // clicking a node picks its (first) step; only steps that ran
+  runs?: Map<string, Run | undefined>;
+  fill?: boolean;
+  note?: ReactNode;
 }) {
   const { nodes, edges } = layout(steps);
-  const status = new Map(nodes.map((n) => [n.key, plain ? "plain" : groupStatus(n.steps)]));
+  const child = (n: Node) => (n.steps.every((l) => l.seq < 0) ? runs?.get(n.name) : undefined);
+  const status = new Map(nodes.map((n) => [n.key, child(n)?.status ?? (plain ? "plain" : groupStatus(n.steps))]));
   const cols = Math.max(...nodes.map((n) => n.col)) + 1;
   const rows = Math.max(...nodes.map((n) => n.row)) + 1;
   const width = cols * W + (cols - 1) * GX;
   const height = rows * H + (rows - 1) * GY;
   const x = (n: Node) => n.col * (W + GX);
   const y = (n: Node) => n.row * (H + GY);
+  const view = useViewport(width, height, fill);
+  const { k, x: tx, y: ty } = view.t;
+  const grid = GRID * k;
   return (
-    <div className="dag-canvas">
-      <div className="dag" style={{ width, height }} role="list" aria-label="steps graph">
+    <div
+      ref={view.ref}
+      className={`dag-canvas${fill ? " fill" : ""}${view.dragging ? " dragging" : ""}`}
+      style={{
+        height: view.height,
+        backgroundSize: `${grid}px ${grid}px, ${grid}px ${grid}px, auto`,
+        backgroundPosition: `${tx}px ${ty}px, ${tx}px ${ty}px, 0 0`,
+      }}
+      {...view.handlers}
+    >
+      <div
+        className="dag"
+        style={{ width, height, transform: `translate(${tx}px, ${ty}px) scale(${k})` }}
+        role="list"
+        aria-label="steps graph"
+      >
         <svg width={width} height={height} aria-hidden="true">
           {edges.map(([a, b]) => {
             const x1 = x(a) + W;
@@ -102,14 +177,21 @@ export function Dag({
         {nodes.map((n) => {
           const st = status.get(n.key)!;
           const quiet = st === "plain"; // no status to show
+          const c = child(n);
+          const isRun = n.steps.every((l) => l.seq < 0) && !!runs?.has(n.name);
+          const pick = c
+            ? () => navigate({ name: "run", id: c.id })
+            : onSelect && n.steps[0].seq > 0
+              ? () => onSelect(n.steps[0].seq)
+              : undefined;
           const one = n.steps.length === 1 ? n.steps[0] : undefined;
           const done = n.steps.filter((l) => l.status === "completed").length;
-          const t = one && took(one.scheduledAt, one.finishedAt, now);
+          const t = c ? took(c.createdAt, c.finishedAt, now) : one && took(one.scheduledAt, one.finishedAt, now);
           const cls = [
             "dag-node",
             `node-${st}`,
             n.steps.length > 1 && "stacked",
-            onSelect && "clickable",
+            pick && "clickable",
             n.steps.some((l) => l.seq === selected) && "selected",
           ].filter(Boolean);
           return (
@@ -118,11 +200,11 @@ export function Dag({
               role="listitem"
               className={cls.join(" ")}
               style={{ left: x(n), top: y(n), width: W, height: H }}
-              onClick={onSelect && (() => onSelect(n.steps[0].seq))}
-              title={onSelect ? "show its logs" : undefined}
+              onClick={pick}
+              title={c ? "open this run" : pick ? "show its logs" : undefined}
             >
-              <div className="dag-badge" title={quiet ? "step" : st}>
-                <Icon name={quiet ? "step" : st} />
+              <div className="dag-badge" title={isRun ? "a run of another pipeline" : quiet ? "step" : st}>
+                <Icon name={isRun ? "runs" : quiet ? "step" : st} />
               </div>
               <div className="dag-body">
                 <div className="dag-name" title={n.name}>
@@ -151,8 +233,135 @@ export function Dag({
           );
         })}
       </div>
+      <div className="dag-zoom" role="group" aria-label="zoom" onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" className="icon-button" onClick={() => view.zoomBy(1 / 1.25)} title="zoom out" aria-label="zoom out">
+          −
+        </button>
+        <button type="button" className="dag-zoom-level" onClick={() => view.zoomTo(1)} title="actual size">
+          {Math.round(k * 100)}%
+        </button>
+        <button type="button" className="icon-button" onClick={() => view.zoomBy(1.25)} title="zoom in" aria-label="zoom in">
+          +
+        </button>
+        <button type="button" className="dag-zoom-fit" onClick={view.fit} title="fit the graph in view">
+          Fit
+        </button>
+      </div>
+      {note && <div className="dag-note">{note}</div>}
     </div>
   );
+}
+
+type View = { k: number; x: number; y: number };
+
+// useViewport keeps a graph's zoom (k) and offset in its viewport: fitted
+// when the graph's size changes, zoomed about a point, panned by dragging.
+function useViewport(width: number, height: number, fill: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [t, setT] = useState<View>({ k: 1, x: PAD, y: PAD });
+  const [box, setBox] = useState<number | undefined>(undefined);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const height0 = fill ? box : Math.max(160, Math.min(height + 2 * PAD, 480));
+
+  // fill: the rest of the window below the viewport's top.
+  useLayoutEffect(() => {
+    if (!fill) return;
+    const size = () => {
+      const el = ref.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setBox(Math.max(320, window.innerHeight - top - 24));
+    };
+    size();
+    window.addEventListener("resize", size);
+    return () => window.removeEventListener("resize", size);
+  }, [fill]);
+
+  const fit = useCallback(() => {
+    const el = ref.current;
+    const vw = el?.clientWidth ?? 0;
+    const vh = el?.clientHeight ?? 0;
+    if (!vw || !vh) return setT({ k: 1, x: PAD, y: PAD }); // not laid out (tests)
+    const k = clampK(Math.min(1, (vw - 2 * PAD) / width, (vh - 2 * PAD) / height));
+    setT({ k, x: (vw - width * k) / 2, y: (vh - height * k) / 2 });
+  }, [width, height]);
+  useLayoutEffect(fit, [fit, height0]);
+
+  // Zoom about a point of the viewport (its middle by default).
+  const zoomAt = useCallback((f: (k: number) => number, px?: number, py?: number) => {
+    const el = ref.current;
+    const cx = px ?? (el?.clientWidth ?? 0) / 2;
+    const cy = py ?? (el?.clientHeight ?? 0) / 2;
+    setT((v) => {
+      const k = clampK(f(v.k));
+      return { k, x: cx - (cx - v.x) * (k / v.k), y: cy - (cy - v.y) * (k / v.k) };
+    });
+  }, []);
+
+  // The wheel: a pinch or ⌘/Ctrl zooms; scrolling pans when the graph fills
+  // the page, and scrolls the page otherwise. Not passive, to keep the page still.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        zoomAt((k) => k * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+      } else if (fill) {
+        e.preventDefault();
+        setT((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+      }
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [fill, zoomAt]);
+
+  // Dragging pans; a drag is no click, so a node under it doesn't open.
+  const handlers = {
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 4) return;
+      if (!d.moved) {
+        d.moved = true;
+        setDragging(true);
+        ref.current?.setPointerCapture(e.pointerId);
+      }
+      d.x = e.clientX;
+      d.y = e.clientY;
+      setT((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+    },
+    onPointerCancel: () => {
+      setDragging(false);
+      drag.current = null;
+    },
+    onPointerUp: () => {
+      setDragging(false);
+      setTimeout(() => (drag.current = null)); // after the click it would make
+    },
+    onClickCapture: (e: MouseEvent) => {
+      if (drag.current?.moved) e.stopPropagation();
+    },
+  };
+
+  return {
+    ref,
+    t,
+    height: height0,
+    dragging,
+    handlers,
+    fit,
+    zoomBy: (f: number) => zoomAt((k) => k * f),
+    zoomTo: (k: number) => zoomAt(() => k),
+  };
 }
 
 // Saved marks a node whose steps are checkpointed: how they ended is in the

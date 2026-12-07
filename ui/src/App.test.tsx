@@ -22,13 +22,13 @@ function run(id: string, name: string, status: string, extra: MessageInitShape<t
 
 // Runs and loops to serve in place of the usual ones.
 // groups: each pipeline's group (none: in no group); projects: each deployed project's pipelines.
-// planned: pipelines' steps known before they run (a dbt project's).
+// planned: pipelines' steps before they run (a dbt project's, or read from code).
 type World = {
   runs: ReturnType<typeof run>[];
   loops: string[];
   groups?: Record<string, string>;
   projects?: Record<string, string[]>;
-  planned?: Record<string, { name: string; dataset?: string; after?: string[] }[]>;
+  planned?: Record<string, { name: string; dataset?: string; after?: string[]; kind?: string }[]>;
 };
 
 // A RunService in memory, recording what the UI asked.
@@ -237,8 +237,8 @@ test("a pipeline opens on its steps; a tab each for its runs, workers and starti
   const { calls } = show("#/pipelines/daily");
   expect(await screen.findByRole("heading", { name: "Daily revenue" })).toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent("GroupsrevenueDaily revenue");
-  expect(screen.getByText(/on a schedule/)).toHaveTextContent("0 3 * * * (Europe/Berlin), daily data");
-  expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
+  // The Steps tab is the graph alone: what the pipeline is shows on the others.
+  expect(screen.queryByText(/on a schedule/)).not.toBeInTheDocument();
   const tabs = screen.getByRole("tablist", { name: "pipeline" });
   expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Runs", "Workers", "Start a run"]);
   expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent("Steps");
@@ -254,6 +254,8 @@ test("a pipeline opens on its steps; a tab each for its runs, workers and starti
 
   await userEvent.click(within(tabs).getByRole("tab", { name: "Runs" }));
   await waitFor(() => expect(window.location.hash).toBe("#/pipelines/daily/runs"));
+  expect(screen.getByText(/on a schedule/)).toHaveTextContent("0 3 * * * (Europe/Berlin), daily data");
+  expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
   const panel = screen.getByRole("tabpanel", { name: "Runs" });
   const runs = await within(panel).findByRole("table");
   expect(within(runs).getByText("2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
@@ -502,6 +504,46 @@ test("a dbt project's steps show before it runs", async () => {
   ]);
   expect(within(graph).getAllByTitle("step")).toHaveLength(3); // no status: none ran
   expect(screen.getByText("what it runs; no run yet")).toBeInTheDocument();
+
+  // It zooms: in, out, back to actual size.
+  const zoom = screen.getByRole("group", { name: "zoom" });
+  expect(zoom).toHaveTextContent("100%");
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom in" }));
+  expect(zoom).toHaveTextContent("125%");
+  expect(graph.style.transform).toContain("scale(1.25)");
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom out" }));
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom out" }));
+  expect(zoom).toHaveTextContent("80%");
+  await userEvent.click(within(zoom).getByRole("button", { name: "80%" }));
+  expect(zoom).toHaveTextContent("100%");
+});
+
+test("a run's graph has the steps still to come, and the runs of other pipelines its code starts", async () => {
+  show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE", {
+    runs: [],
+    loops: [],
+    planned: {
+      daily: [
+        { name: "extract" },
+        { name: "build", after: ["extract"] },
+        { name: "report", after: ["build"] },
+        { name: "notify", kind: "run", after: ["report"] },
+        { name: "child", kind: "run", after: ["report"] },
+      ],
+    },
+  });
+  const graph = await screen.findByRole("list", { name: "steps graph" });
+  await waitFor(() => expect(within(graph).getAllByRole("listitem")[4]).toHaveAttribute("title", "open this run"));
+  const nodes = within(graph).getAllByRole("listitem");
+  expect(nodes.map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["extract", "build", "report", "notify", "child"]);
+  // Ran steps show their logs, a child run opens; the rest didn't run.
+  expect(nodes.map((n) => n.className.includes("clickable"))).toEqual([true, true, false, false, true]);
+  expect(within(nodes[2]).getByTitle("step")).toBeInTheDocument();
+  expect(within(nodes[3]).getByTitle("a run of another pipeline")).toBeInTheDocument();
+  expect(nodes[4]).toHaveClass("node-completed"); // the run's child run of that name
+  expect(screen.getByText("plain: not in this run")).toBeInTheDocument();
+  await userEvent.click(nodes[4]);
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6CHILDCHILDCHILDCHILD01"));
 });
 
 test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or run", async () => {

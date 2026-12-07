@@ -389,6 +389,12 @@ each is one PR:
    sends them with its build (`PipelineInfo.steps`, `Pipeline.steps`), so
    the graph shows them all before any run, then how the latest run left
    each one.
+   ✅ **Every pipeline's graph before it runs**: the SDK reads pipeline
+   code (`_plan.py`, its syntax tree; it runs nothing) for the steps it
+   calls, the pipelines it runs (`PlannedStep.kind` "run") and which
+   results reach which, and sends that as the planned steps. The pipeline
+   page and each run's page draw it, ran steps with their status, the rest
+   plain (not yet, or not in that run).
    ✅ **Data versions in lists, dicts and dataclasses are inputs**: passed
    to a step inside its arguments, each is an input named by its path
    (`parts/0`), so lineage and the run's graph have them and the

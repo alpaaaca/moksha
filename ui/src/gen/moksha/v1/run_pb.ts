@@ -623,9 +623,8 @@ export type Pipeline = Message<"moksha.v1.Pipeline"> & {
   group: string;
 
   /**
-   * Its steps when they are known before it runs (a dbt project's models),
-   * as the newest build that defines it says; empty for pipelines whose
-   * code decides its steps as it runs.
+   * Its steps before it runs (a dbt project's models, or read from its
+   * code), as the newest build that defines it says; empty if unknown.
    *
    * @generated from field: repeated moksha.v1.PlannedStep steps = 6;
    */

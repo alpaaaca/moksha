@@ -1,14 +1,11 @@
 import { useApi } from "../api";
 import { ago, duration, fromNow, Status, when } from "../format";
-import { create } from "@bufbuild/protobuf";
-
-import { StepSchema, type Run, type Step } from "../gen/moksha/v1/run_pb";
+import type { Run } from "../gen/moksha/v1/run_pb";
 import type { PlannedStep } from "../gen/moksha/v1/worker_pb";
 import { usePoll } from "../hooks";
 import { usePipelines } from "../pipelines";
 import { Link, type PipelineTab } from "../router";
-import { Hint } from "../words";
-import { Dag } from "./Dag";
+import { Dag, withRuns } from "./Dag";
 import { PipelineRuns } from "./PipelineRuns";
 import { PipelineWorkers } from "./PipelineWorkers";
 import { Crumbs } from "./Crumbs";
@@ -43,8 +40,9 @@ export function Pipeline({ run, tab }: { run: string; tab: PipelineTab }) {
         <h1>{pipelines.title(run)}</h1>
         {s && <Status status={s.last.status} />}
       </div>
-      {info?.description && <p className="lede">{info.description}</p>}
-      <dl className="facts meta">
+      {/* The Steps tab is the graph alone; what the pipeline is and how it runs are on the others. */}
+      {tab !== "steps" && info?.description && <p className="lede">{info.description}</p>}
+      {tab !== "steps" && <dl className="facts meta">
         <dt>in code</dt>
         <dd className="mono">{run}</dd>
         <dt>runs</dt>
@@ -81,7 +79,7 @@ export function Pipeline({ run, tab }: { run: string; tab: PipelineTab }) {
             </dd>
           </>
         )}
-      </dl>
+      </dl>}
 
       <nav className="tabs" role="tablist" aria-label="pipeline">
         {TABS.map((t) => (
@@ -112,60 +110,38 @@ export function Pipeline({ run, tab }: { run: string; tab: PipelineTab }) {
   );
 }
 
-// Steps: the pipeline's steps as a graph, and which data each one writes.
-// A pipeline whose steps are known before it runs (a dbt project's models)
-// shows them all, each as the latest run left it, or plain where it didn't
-// run them; for the others, pipeline code decides its steps as it runs, so
-// the graph is its newest run's.
+// Steps: the pipeline's steps as a graph that fills the tab, and which
+// data each one writes: its planned steps (a dbt project's models, or read
+// from its code), each as the latest run left it, or plain where it didn't
+// run them. Without a plan (code the SDK couldn't read), the graph is its
+// newest run's.
 function Steps({ planned, latest, loaded, now }: { planned: PlannedStep[]; latest?: Run; loaded: boolean; now: number }) {
   const api = useApi();
   const graph = usePoll(() => (latest ? api.runs.getRun({ runId: latest.id }) : Promise.resolve(undefined)), [latest?.id]);
   const ran = graph.data?.run?.steps ?? [];
   if (graph.error) return <p className="error">{graph.error}</p>;
-  const head = (
-    <h2>
-      Steps <Hint word="step" />
-    </h2>
-  );
   if (planned.length) {
-    return (
+    const note = latest ? (
       <>
-        {head}
-        <Dag steps={withRuns(planned, ran)} now={now} />
-        <p className="dim small">
-          {latest ? (
-            <>
-              as the <Link to={{ name: "run", id: latest.id }}>latest run</Link> left them, {ago(latest.createdAt, now)}; plain: not in that run
-            </>
-          ) : (
-            "what it runs; no run yet"
-          )}
-        </p>
+        as the <Link to={{ name: "run", id: latest.id }}>latest run</Link> left them, {ago(latest.createdAt, now)}; plain: not in that run
       </>
+    ) : (
+      "what it runs; no run yet"
     );
+    return <Dag steps={withRuns(planned, ran)} now={now} runs={runNames(planned)} fill note={note} />;
   }
   if (!ran.length) return <p className="dim">{loaded && (!latest || graph.data) ? "no run has steps yet" : "loading…"}</p>;
-  return (
+  const note = (
     <>
-      {head}
-      <Dag steps={ran} now={now} plain />
-      <p className="dim small">
-        as in the <Link to={{ name: "run", id: latest!.id }}>latest run</Link>, {ago(latest!.createdAt, now)}
-      </p>
+      as in the <Link to={{ name: "run", id: latest!.id }}>latest run</Link>, {ago(latest!.createdAt, now)}
     </>
   );
+  return <Dag steps={ran} now={now} plain fill note={note} />;
 }
 
-// withRuns makes the planned steps steps the graph can draw: each with what
-// it reads, and how its newest step of that name in ran ended (no status:
-// it didn't run).
-export function withRuns(planned: PlannedStep[], ran: Step[]): Step[] {
-  const seq = new Map(planned.map((p, i) => [p.name, i + 1]));
-  const last = new Map<string, Step>();
-  for (const r of [...ran].sort((a, b) => a.seq - b.seq)) last.set(r.name, r);
-  return planned.map((p, i) => {
-    const after = p.after.map((a) => seq.get(a)).filter((a): a is number => a !== undefined);
-    const r = last.get(p.name);
-    return create(StepSchema, r ? { ...r, seq: i + 1, after } : { seq: i + 1, name: p.name, dataset: p.dataset, after });
-  });
+// runNames: the planned nodes that are runs of other pipelines, each with
+// the newest of children (a run's child runs) of its name.
+export function runNames(planned: PlannedStep[], children: Run[] = []): Map<string, Run | undefined> {
+  const newest = (name: string) => children.filter((c) => c.name === name).sort((a, b) => (a.id < b.id ? 1 : -1))[0];
+  return new Map(planned.filter((p) => p.kind === "run").map((p) => [p.name, newest(p.name)]));
 }

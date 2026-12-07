@@ -293,17 +293,30 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 
 /* The steps graph: tickets on squared paper, ink lines between them. */
 .dag-canvas {
-  --dag-ink: color-mix(in srgb, var(--fg) 45%, transparent);
+  --dag-ink: color-mix(in srgb, var(--fg) 30%, transparent);
   --card: var(--raised);
   --grid: color-mix(in srgb, var(--fg) 4%, transparent);
-  box-sizing: border-box; width: max-content; max-width: 100%; overflow-x: auto; margin-bottom: 16px; padding: 28px 36px;
-  border: 1px solid var(--line-strong); border-radius: 8px;
+  position: relative; box-sizing: border-box; overflow: hidden; margin-bottom: 16px;
+  border: 1px solid var(--line); border-radius: 8px; cursor: grab; touch-action: none; user-select: none;
   background:
-    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
     var(--panel);
 }
-.dag { position: relative; }
+.dag-canvas.dragging { cursor: grabbing; }
+.dag-canvas.fill { margin: 16px 0 0; }
+.dag-zoom {
+  position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--raised) 92%, transparent); backdrop-filter: blur(6px);
+  cursor: default;
+}
+.dag-zoom button { height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--dim); font-size: 13px; }
+.dag-zoom .icon-button { width: 26px; padding: 0; font-size: 16px; line-height: 1; }
+.dag-zoom button:hover { color: var(--fg); background: var(--hover); }
+.dag-zoom-level { min-width: 48px; font: 12px var(--mono) !important; font-variant-numeric: tabular-nums; }
+.dag-zoom-fit { border-left: 1px solid var(--line) !important; border-radius: 0 6px 6px 0 !important; }
+.dag-note { position: absolute; left: 12px; bottom: 10px; z-index: 1; max-width: calc(100% - 24px); font-size: 12px; color: var(--dim); cursor: default; }
+.dag { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .dag > svg { position: absolute; inset: 0; overflow: visible; }
 .dag-edge path { fill: none; stroke: var(--dag-ink); stroke-width: 1.75; stroke-linecap: round; }
 .dag-edge circle { fill: var(--card); stroke: var(--dag-ink); stroke-width: 1.5; }

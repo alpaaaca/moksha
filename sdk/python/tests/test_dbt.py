@@ -53,7 +53,10 @@ def test_the_build_says_its_steps_before_it_runs():
         {"name": "dbttest.stg_orders:tests", "after": ["dbttest.stg_orders"]},
         {"name": "dbttest.revenue:tests", "after": ["dbttest.regions", "dbttest.revenue"]},
     ]
-    assert _model.PIPELINES["dbt_daily"].planned() == [], "pipeline code decides as it runs"
+    assert _model.PIPELINES["dbt_daily"].planned() == [
+        {"name": "dbt_orders", "dataset": "dbttest.orders"},
+        {"name": "dbttest", "kind": "run", "after": ["dbt_orders"]},
+    ], "pipeline code: read from it"
 
 
 def test_its_steps_are_part_of_the_build():
@@ -166,7 +169,7 @@ def test_the_server_knows_the_steps_before_a_run(dbt_worker):
     assert [s["name"] for s in steps] == [s["name"] for s in _model.PIPELINES["dbttest"].planned()]
     assert steps[2] == {"name": "dbttest.revenue", "dataset": "dbttest.revenue",
                         "after": ["dbttest.regions", "dbttest.stg_orders"]}
-    assert "steps" not in pipelines["dbt_daily"]
+    assert pipelines["dbt_daily"]["steps"][1] == {"name": "dbttest", "kind": "run", "after": ["dbt_orders"]}
 
 
 def test_a_build_reuses_what_didnt_change(dbt_worker):

@@ -90,6 +90,13 @@ sees the same one; on a branch, the branch's, else main's), `now`, `random`,
 `state` and `branch` (the run's branch, `None` on main; steps ask with
 `mk.branch()`). A failed step raises `moksha.StepFailed` in the pipeline.
 
+Before a pipeline has run, the web UI draws its steps from its code: the
+SDK reads the function's syntax tree for the steps and pipelines it calls
+and which results reach which, or else which it waits for before
+(`moksha._plan`), and sends that with the
+build. It runs nothing; what it can't tell (a step chosen as the code
+runs) it leaves out.
+
 What a step prints (stdout, stderr) and logs (`logging`) is captured with
 it: the web UI shows it on the run's page, step by step, and `moksha dev`
 prints it marked with the run and the step; a failure's traceback is part
