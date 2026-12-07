@@ -56,6 +56,22 @@ def test_the_build_says_its_steps_before_it_runs():
     assert _model.PIPELINES["dbt_daily"].planned() == [], "pipeline code decides as it runs"
 
 
+def test_its_steps_are_part_of_the_build():
+    # The server keeps a build's pipeline info as first registered: the same
+    # code registered by an SDK that didn't say the steps yet must be
+    # another build, or the server never learns them.
+    from moksha import worker
+
+    d = _model.PIPELINES["dbttest"]
+    with_steps = worker.build_id()
+    steps, d.steps = d.steps, []
+    try:
+        assert worker.build_id() != with_steps
+    finally:
+        d.steps = steps
+    assert worker.build_id() == with_steps
+
+
 def test_selection():
     assert keys(shop.select()) == ["regions", "stg_orders", "revenue"], "in build order"
     assert keys(shop.select("revenue")) == ["revenue"]

@@ -102,6 +102,11 @@ def build_id() -> str:
             h.update(f"loop {name}\n".encode())
         if d.group:  # likewise
             h.update(f"group {name} {d.group!r}\n".encode())
+        # The steps it says before it runs (a dbt project's). The server keeps
+        # a build's pipeline info as first registered, so an SDK that starts
+        # saying them for code that didn't change must make a new build.
+        if steps := d.planned():  # likewise
+            h.update(f"steps {name} {json.dumps(steps, sort_keys=True)}\n".encode())
     for name in sorted(_model.STEPS):
         d = _model.STEPS[name]
         h.update(f"step {name} {d.code_version()} {d.memo!r} {d.output!r} {d.timeout!r} {d.retry!r} {d.queue!r}\n".encode())
