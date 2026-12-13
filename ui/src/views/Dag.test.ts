@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 
 import { StepSchema } from "../gen/moksha/v1/run_pb";
 import { PlannedStepSchema } from "../gen/moksha/v1/worker_pb";
-import { layout, withRuns } from "./Dag";
+import { layout, track, withRuns } from "./Dag";
 
 const step = (seq: number, name: string, after: number[] = []) => create(StepSchema, { seq, name, after });
 
@@ -59,4 +59,10 @@ test("planned steps draw with a run's: ran ones as they ran, the rest plain", ()
 test("columns don't depend on the order steps come in, and a loop in a plan is cut", () => {
   const { nodes } = layout([step(-2, "late", [5]), step(5, "early"), step(-3, "x", [-4]), step(-4, "y", [-3])]);
   expect(nodes.map((n) => [n.name, n.col])).toEqual([["late", 1], ["early", 0], ["x", 1], ["y", 0]]);
+});
+
+test("a line runs straight along a row, and bends with rounded corners between rows", () => {
+  expect(track(10, 30, 270, 30, 230)).toBe("M10,30 H270");
+  expect(track(10, 30, 270, 126, 230)).toBe("M10,30 H220 Q230,30 230,40 V116 Q230,126 240,126 H270");
+  expect(track(10, 126, 270, 30, 230)).toBe("M10,126 H220 Q230,126 230,116 V40 Q230,30 240,30 H270");
 });

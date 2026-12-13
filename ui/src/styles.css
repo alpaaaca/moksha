@@ -291,86 +291,81 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .history-line .step-name:hover { color: var(--accent); }
 .raw-event { word-break: break-all; }
 
-/* The steps graph: tickets on squared paper, ink lines between them. */
+/* The steps graph: a line map. Each step a stop on a line, its name above
+   the line, its state and dataset below; lines bend at right angles. */
 .dag-canvas {
-  --dag-ink: color-mix(in srgb, var(--fg) 30%, transparent);
-  --card: var(--raised);
-  --grid: color-mix(in srgb, var(--fg) 4%, transparent);
+  --dag-line: var(--line-strong);
   position: relative; box-sizing: border-box; overflow: hidden; margin-bottom: 16px;
   border: 1px solid var(--line); border-radius: 8px; cursor: grab; touch-action: none; user-select: none;
-  background:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
-    var(--panel);
+  background: var(--panel);
 }
 .dag-canvas.dragging { cursor: grabbing; }
 .dag-canvas.fill { margin: 16px 0 0; }
 .dag-zoom {
-  position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 2px; padding: 3px;
-  border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--raised) 92%, transparent); backdrop-filter: blur(6px);
-  cursor: default;
+  position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; align-items: center; gap: 0;
+  font-size: 12px; cursor: default;
 }
-.dag-zoom button { height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--dim); font-size: 13px; }
-.dag-zoom .icon-button { width: 26px; padding: 0; font-size: 16px; line-height: 1; }
+.dag-zoom button { height: 24px; padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--faint); font-size: 12px; }
+.dag-zoom .icon-button { width: 24px; padding: 0; font-size: 15px; line-height: 1; }
 .dag-zoom button:hover { color: var(--fg); background: var(--hover); }
-.dag-zoom-level { min-width: 48px; font: 12px var(--mono) !important; font-variant-numeric: tabular-nums; }
-.dag-zoom-fit { border-left: 1px solid var(--line) !important; border-radius: 0 6px 6px 0 !important; }
+.dag-zoom-level { min-width: 44px; font: 11.5px var(--mono) !important; font-variant-numeric: tabular-nums; }
 .dag-note { position: absolute; left: 12px; bottom: 10px; z-index: 1; max-width: calc(100% - 24px); font-size: 12px; color: var(--dim); cursor: default; }
 .dag { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .dag > svg { position: absolute; inset: 0; overflow: visible; }
-.dag-edge path { fill: none; stroke: var(--dag-ink); stroke-width: 1.75; stroke-linecap: round; }
-.dag-edge circle { fill: var(--card); stroke: var(--dag-ink); stroke-width: 1.5; }
-.edge-running path, .edge-waiting path { stroke: var(--run); stroke-dasharray: 6 6; }
-.edge-running path { animation: dag-flow 0.9s linear infinite; }
-.edge-running circle, .edge-waiting circle { stroke: var(--run); }
-.edge-failed path { stroke: color-mix(in srgb, var(--bad) 55%, transparent); }
-@keyframes dag-flow { to { stroke-dashoffset: -12; } }
+.dag-edge { fill: none; stroke: var(--dag-line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.edge-plain { stroke-width: 2; stroke-dasharray: 1 6; stroke: var(--faint); }
+.edge-completed { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
+.edge-reused { stroke: color-mix(in srgb, var(--ok) 32%, transparent); }
+.edge-running, .edge-waiting { stroke: var(--run); stroke-dasharray: 8 6; }
+.edge-running { animation: dag-flow 0.9s linear infinite; }
+.edge-retrying { stroke: var(--warn); }
+.edge-failed, .edge-cancelled { stroke: color-mix(in srgb, var(--bad) 70%, transparent); }
+@keyframes dag-flow { to { stroke-dashoffset: -14; } }
 .dag-node {
-  --tone: var(--accent);
-  position: absolute; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px;
-  border: 1px solid var(--line-strong); border-top: 2px solid var(--tone); border-radius: 8px; background: var(--card); box-shadow: var(--shadow);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  --tone: var(--faint);
+  position: absolute; box-sizing: border-box; border-radius: 8px;
 }
-.dag-node.stacked {
-  box-shadow: var(--shadow), 5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--line-strong), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--line);
+.dag-name {
+  display: flex; align-items: baseline; gap: 6px; height: 18px; overflow: hidden;
+  font: 600 13px/18px var(--mono); white-space: nowrap; text-overflow: ellipsis;
 }
 .dag-badge {
-  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
-  color: var(--tone); background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
+  position: absolute; left: 0; top: 18px; box-sizing: border-box; display: grid; place-items: center; width: 18px; height: 18px;
+  border-radius: 50%; border: 4px solid var(--tone); background: var(--panel);
 }
-.dag-badge.dbt { background: color-mix(in srgb, #ff694b 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ff694b 35%, transparent); }
-.dag-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.dag-name { overflow: hidden; font: 600 13px/1.3 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
-.dag-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.dag-dataset {
-  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; max-width: 100%; padding: 1px 8px 1px 6px; border-radius: 6px;
-  font: 11px var(--mono); color: var(--dim); background: var(--hover);
-}
+.dag-badge.interchange { border-radius: 5px; border-width: 3px; background: var(--panel); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--tone); }
+.dag-badge.dbt { border-width: 2px; border-color: #ff694b; background: var(--panel); }
+.stacked .dag-badge { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--tone); }
+.dag-body { position: absolute; left: 0; right: 0; top: 41px; display: flex; flex-direction: column; gap: 2px; }
+.dag-meta { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--dim); }
+.dag-meta .status { font-size: 11.5px; color: var(--tone); }
+.dag-meta .status .dot { display: none; }
+.dag-dataset { display: flex; align-items: center; gap: 5px; max-width: 100%; font: 11px var(--mono); color: var(--faint); }
 .dag-dataset svg { flex: none; }
 .dag-dataset span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.dag-saved {
-  position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-  color: var(--ok); background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 45%, transparent), 0 0 0 3px var(--bg);
-}
-.dag-saved.partial { color: var(--dim); box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 3px var(--bg); }
-.dag-count { position: absolute; top: -9px; right: -9px; padding: 1px 7px; border-radius: 6px; font: 700 11px var(--mono); color: var(--bg); background: var(--fg); box-shadow: 0 0 0 2px var(--bg); }
+.dag-saved { display: inline-grid; place-items: center; color: var(--ok); }
+.dag-saved.partial { color: var(--faint); }
+.dag-count { font: 600 11px var(--mono); color: var(--dim); }
 .node-completed { --tone: var(--ok); }
-.node-failed, .node-cancelled { --tone: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.node-completed .dag-badge { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--panel); }
+.node-failed, .node-cancelled { --tone: var(--bad); }
+.node-failed .dag-badge { background: var(--bad); }
 .node-running, .node-waiting { --tone: var(--run); }
 .node-retrying { --tone: var(--warn); }
-.node-reused { --tone: var(--dim); }
+.node-reused { --tone: color-mix(in srgb, var(--ok) 55%, var(--dim)); }
 .node-reused .dag-name { color: var(--dim); }
+.node-plain .dag-name { color: var(--dim); font-weight: 500; }
 .node-running .dag-badge { animation: dag-pulse 1.8s ease-out infinite; }
 @keyframes dag-pulse {
-  0% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent), 0 0 0 0 color-mix(in srgb, var(--tone) 35%, transparent); }
-  100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent), 0 0 0 9px transparent; }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
 }
 .spin { animation: rotate 0.9s linear infinite; }
 @keyframes rotate { to { transform: rotate(360deg); } }
 .dag-node.clickable { cursor: pointer; }
-.dag-node.clickable:hover { border-left-color: var(--faint); border-right-color: var(--faint); border-bottom-color: var(--faint); }
-.dag-node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dag-node.clickable:hover .dag-name { color: var(--accent); }
+.dag-node.selected .dag-name { color: var(--accent); }
+.dag-node.selected .dag-badge { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* The palette (⌘K). */
 .palette-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-start; padding-top: 13vh; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(2px); }

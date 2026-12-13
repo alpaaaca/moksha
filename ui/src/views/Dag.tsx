@@ -7,12 +7,14 @@ import { checkpointed, clock, duration, stepStatus, Status, took } from "../form
 import { DbtMark, Icon } from "../icons";
 import { navigate } from "../router";
 
-const W = 220; // node width
-const H = 84; // node height
-const GX = 72; // gap between columns
-const GY = 20; // gap between rows
+const W = 196; // a stop's width: its station and labels
+const H = 78; // a stop's height
+const GX = 64; // gap between columns, where lines bend
+const GY = 18; // gap between rows
 const PAD = 32; // room around the graph when it is fitted
-const GRID = 20; // the canvas grid, at zoom 1
+const LINE = 27; // the line's height in a stop: the name above it, the rest below
+const SX = 9; // the station's centre from a stop's left
+const R = 10; // a bend's radius
 const MIN_K = 0.2;
 const MAX_K = 2.5;
 const clampK = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
@@ -101,8 +103,10 @@ function groupStatus(steps: Step[]): string {
   return ss.every((s) => s === "reused") ? "reused" : "completed";
 }
 
-// Dag draws a run's steps as cards in columns on a canvas, with curves from
-// the steps whose data versions each one reads. plain: no statuses (a
+// Dag draws a run's steps as a line map: each step a stop on a line, its
+// name above the line and its state and dataset below; lines run from the
+// steps whose data versions each one reads, bending at right angles
+// between columns, coloured by how the step they lead to went. plain: no statuses (a
 // pipeline's steps rather than a run's).
 // runs: the nodes that are runs of other pipelines (planned ctx.run), by
 // name, each with the run's child run of that name if it has one: the node
@@ -145,18 +149,8 @@ export function Dag({
   const y = (n: Node) => n.row * (H + GY);
   const view = useViewport(width, height, fill);
   const { k, x: tx, y: ty } = view.t;
-  const grid = GRID * k;
   return (
-    <div
-      ref={view.ref}
-      className={`dag-canvas${fill ? " fill" : ""}${view.dragging ? " dragging" : ""}`}
-      style={{
-        height: view.height,
-        backgroundSize: `${grid}px ${grid}px, ${grid}px ${grid}px, auto`,
-        backgroundPosition: `${tx}px ${ty}px, ${tx}px ${ty}px, 0 0`,
-      }}
-      {...view.handlers}
-    >
+    <div ref={view.ref} className={`dag-canvas${fill ? " fill" : ""}${view.dragging ? " dragging" : ""}`} style={{ height: view.height }} {...view.handlers}>
       <div
         className="dag"
         style={{ width, height, transform: `translate(${tx}px, ${ty}px) scale(${k})` }}
@@ -164,21 +158,10 @@ export function Dag({
         aria-label="steps graph"
       >
         <svg width={width} height={height} aria-hidden="true">
-          {edges.map(([a, b]) => {
-            const x1 = x(a) + W;
-            const y1 = y(a) + H / 2;
-            const x2 = x(b);
-            const y2 = y(b) + H / 2;
-            const mid = (x1 + x2) / 2;
-            const to = status.get(b.key);
-            return (
-              <g key={a.key + ">" + b.key} className={`dag-edge edge-${to}`}>
-                <path d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`} />
-                <circle cx={x1} cy={y1} r="3.5" />
-                <circle cx={x2} cy={y2} r="3.5" />
-              </g>
-            );
-          })}
+          {/* Where lines share a trunk, the one that carried data shows: drawn last. */}
+          {[...edges].sort(([, b], [, d]) => layer(status.get(b.key)) - layer(status.get(d.key))).map(([a, b]) => (
+            <path key={a.key + ">" + b.key} className={`dag-edge edge-${status.get(b.key)}`} d={track(x(a) + SX, y(a) + LINE, x(b) + SX, y(b) + LINE, x(b) - GX / 2)} />
+          ))}
         </svg>
         {nodes.map((n) => {
           const st = status.get(n.key)!;
@@ -209,38 +192,36 @@ export function Dag({
               onClick={pick}
               title={c ? "open this run" : pick ? "show its logs" : undefined}
             >
+              <div className="dag-name" title={n.name}>
+                {n.name}
+                {n.steps.length > 1 && (
+                  <span className="dag-count" title={`${n.steps.length} steps of this name`}>
+                    ×{n.steps.length}
+                  </span>
+                )}
+              </div>
               {dbt?.has(n.name) ? (
                 <div className="dag-badge dbt" title={n.name.endsWith(":tests") ? "dbt tests" : "a dbt model"}>
-                  <DbtMark size={14} title={quiet ? "step" : st} />
+                  <DbtMark size={10} title={quiet ? "step" : st} />
                 </div>
               ) : (
-                <div className="dag-badge" title={isRun ? "a run of another pipeline" : quiet ? "step" : st}>
-                  <Icon name={isRun ? "runs" : quiet ? "step" : st} />
-                </div>
+                <div className={`dag-badge${isRun ? " interchange" : ""}`} title={isRun ? "a run of another pipeline" : quiet ? "step" : st} />
               )}
               <div className="dag-body">
-                <div className="dag-name" title={n.name}>
-                  {n.name}
-                </div>
                 {!quiet && (
                   <div className="dag-meta">
                     <Status status={st} />
-                    <span className="dim small">{one ? (t === undefined ? "" : duration(t)) : `${done} of ${n.steps.length} done`}</span>
+                    <span>{one ? (t === undefined ? "" : duration(t)) : `${done} of ${n.steps.length} done`}</span>
+                    <Saved steps={n.steps} />
                   </div>
                 )}
                 {n.dataset && (
                   <div className="dag-dataset" title={`writes ${n.dataset}`}>
-                    <Icon name="dataset" size={12} />
+                    <Icon name="dataset" size={11} />
                     <span>{n.dataset}</span>
                   </div>
                 )}
               </div>
-              {!quiet && <Saved steps={n.steps} />}
-              {n.steps.length > 1 && (
-                <span className="dag-count" title={`${n.steps.length} steps of this name`}>
-                  ×{n.steps.length}
-                </span>
-              )}
             </div>
           );
         })}
@@ -262,6 +243,20 @@ export function Dag({
       {note && <div className="dag-note">{note}</div>}
     </div>
   );
+}
+
+// layer orders lines for drawing: those to steps that didn't run first,
+// then failed, then running, and those that carried data last, on top.
+const layer = (st?: string) => (st === "plain" ? 0 : st === "failed" || st === "cancelled" ? 1 : st === "completed" || st === "reused" ? 3 : 2);
+
+// track is a line from one station to another: straight along a row, or
+// along the first's row to the gap before the second's column (bx), down
+// or up there with rounded corners, and on into the second.
+export function track(x1: number, y1: number, x2: number, y2: number, bx: number): string {
+  if (Math.abs(y1 - y2) < 1) return `M${x1},${y1} H${x2}`;
+  const s = y2 > y1 ? 1 : -1;
+  const r = Math.min(R, Math.abs(y2 - y1) / 2, Math.max(0, bx - x1));
+  return `M${x1},${y1} H${bx - r} Q${bx},${y1} ${bx},${y1 + s * r} V${y2 - s * r} Q${bx},${y2} ${bx + r},${y2} H${x2}`;
 }
 
 type View = { k: number; x: number; y: number };
