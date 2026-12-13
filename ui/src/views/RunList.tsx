@@ -246,9 +246,9 @@ function median(xs: number[]): number {
   return s[Math.floor(s.length / 2)];
 }
 
-// RunsTable lists runs, a line each: how it went, what went in, what came
-// out (or why it failed, or what it waits on), its steps, when and how long.
-// With pipelines, it says which pipeline each run is of.
+// RunsTable lists runs, a line each: how it went, what came out (or why it
+// failed, or what it waits on), its steps, when and how long. With
+// pipelines, it says which pipeline each run is of instead of what went in.
 export function RunsTable({ runs, pipelines }: { runs: Run[]; pipelines?: Pipelines }) {
   if (runs.length === 0) return <p className="dim">no runs match</p>;
   const now = Date.now();
@@ -256,10 +256,13 @@ export function RunsTable({ runs, pipelines }: { runs: Run[]; pipelines?: Pipeli
     <table className="runs">
       <thead>
         <tr>
-          {pipelines && <th>pipeline</th>}
-          <th>
-            inputs <Hint word="inputs" />
-          </th>
+          {pipelines ? (
+            <th>pipeline</th>
+          ) : (
+            <th>
+              inputs <Hint word="inputs" />
+            </th>
+          )}
           <th>outcome</th>
           <th>steps</th>
           <th>started</th>
@@ -286,10 +289,12 @@ export function RunsTable({ runs, pipelines }: { runs: Run[]; pipelines?: Pipeli
                   </Link>
                 </td>
               )}
-              <td className="mono small">
-                {!pipelines && <Dot status={h.status} />}
-                {inputsText(h)}
-              </td>
+              {!pipelines && (
+                <td className="mono small">
+                  <Dot status={h.status} />
+                  {inputsText(h)}
+                </td>
+              )}
               <td className={`outcome small${failed ? " error" : out ? " mono" : ""}`} title={out || undefined}>
                 {h.status === "running" ? h.waiting ? <Waiting waiting={h.waiting} short /> : <span className="run">running</span> : out || <span className="dim">{h.status === "completed" || h.status === "continued" ? "–" : h.status}</span>}
               </td>
