@@ -201,6 +201,17 @@ export function Status({ status }: { status: string }) {
   );
 }
 
+// valuesText says a JSON object in a line, "orders 4 · total 647.33",
+// with IDs and long text cut short as in chips; anything else as text.
+export function valuesText(json: string): string {
+  const v = parse(json);
+  if (v === undefined || v === null) return "";
+  if (typeof v === "object" && !Array.isArray(v)) {
+    return Object.entries(v as Record<string, unknown>).map(([k, x]) => `${k} ${short(scalar(x))}`).join(" · ");
+  }
+  return short(scalar(v));
+}
+
 // inputsText says what a run was started with, in a line: "day 2026-10-24".
 export function inputsText(h: Run): string {
   const v = parse(h.paramsJson || "{}");

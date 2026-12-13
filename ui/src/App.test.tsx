@@ -307,14 +307,14 @@ test("a pipeline opens on its steps; a tab each for its runs, workers and starti
   expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
   const panel = screen.getByRole("tabpanel", { name: "Runs" });
   const runs = await within(panel).findByRole("table");
-  expect(within(runs).getByText("2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
+  expect(within(runs).getByText("day 2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
   await userEvent.selectOptions(screen.getByLabelText("status"), "completed");
-  await waitFor(() => expect(within(within(panel).getByRole("table")).queryByText("2026-10-24")).not.toBeInTheDocument());
+  await waitFor(() => expect(within(within(panel).getByRole("table")).queryByText("day 2026-10-24")).not.toBeInTheDocument());
   expect(calls.listRuns.at(-1)).toMatchObject({ name: "daily", statuses: ["completed"] });
   expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
 
   // A run opens.
-  await userEvent.click(within(within(panel).getByRole("table")).getByText("2026-10-23"));
+  await userEvent.click(within(within(panel).getByRole("table")).getByText("day 2026-10-23"));
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD"));
 
   // Starting a run: the inputs start as the latest run's.
