@@ -205,7 +205,7 @@ function fakeServer(world?: World) {
         return {
           datasets: [
             { name: "raw.orders", partitionKey: "day", createdAt: t0, keepVersions: 3 },
-            { name: "mart.revenue", partitionKey: "day", createdAt: t0 },
+            { name: "mart.revenue", partitionKey: "day", createdAt: t0, inputs: ["raw.orders"] },
             { name: "scratch.empty", createdAt: t0 },
           ],
         };
@@ -860,7 +860,7 @@ test("Data: every dataset, the ones that need something first, with why", async 
   await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders"));
 });
 
-test("a dataset: its partitions, why each is out of date, and the run that refreshes it; a version's lineage and files", async () => {
+test("a dataset: what it depends on and what depends on it, its partitions, why each is out of date, and the run that refreshes it", async () => {
   const server = show("#/data/raw.orders");
   expect(await screen.findByRole("heading", { name: "raw.orders" })).toBeInTheDocument();
   expect(await screen.findByText("the newest 3", { exact: false })).toBeInTheDocument();
@@ -886,12 +886,19 @@ test("a dataset: its partitions, why each is out of date, and the run that refre
   expect(row).toHaveTextContent("invalid");
   expect(row).toHaveTextContent("bad orders upstream");
   expect(row).toHaveClass("selected");
-  expect(await screen.findByText("part-0.parquet")).toBeInTheDocument();
-  // Lineage as a line map: what it was built from, coloured by state; a station opens that version.
-  const lineage = screen.getByRole("list", { name: "steps graph" });
-  const stops = within(lineage).getAllByRole("listitem");
+  // A partition doesn't open its version's details below.
+  await userEvent.click(row);
+  expect(window.location.hash).toBe("#/data/mart.revenue/01M6DVREVENUENEW0000000000");
+  expect(screen.queryByText("part-0.parquet")).not.toBeInTheDocument();
+  // The datasets it is built from and those built from it, coloured by state; a station opens that dataset.
+  const graph = screen.getByRole("list", { name: "dataset dependencies" });
+  const stops = within(graph).getAllByRole("listitem");
   expect(stops.map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["raw.orders", "mart.revenue"]);
+  expect(stops[0]).toHaveClass("node-stale");
   expect(stops[1]).toHaveClass("node-invalid", "selected");
   await userEvent.click(stops[0]);
-  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders/01M6DVORDERS24000000000000"));
+  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders"));
+  // From raw.orders, the same two: what is built from it.
+  const down = await screen.findByRole("list", { name: "dataset dependencies" });
+  expect(within(down).getAllByRole("listitem").map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["raw.orders", "mart.revenue"]);
 });

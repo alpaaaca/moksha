@@ -130,6 +130,8 @@ export function Dag({
   note,
   dbt,
   states,
+  pickLabel = "show its logs",
+  label = "steps graph",
 }: {
   steps: Step[];
   now: number;
@@ -140,6 +142,8 @@ export function Dag({
   fill?: boolean;
   note?: ReactNode;
   dbt?: Set<string>;
+  pickLabel?: string; // what picking a node does, on hover
+  label?: string; // the graph's name, for screen readers
   states?: Map<number, string>;
 }) {
   const { nodes, edges } = layout(steps);
@@ -159,7 +163,7 @@ export function Dag({
         className="dag"
         style={{ width, height, transform: `translate(${tx}px, ${ty}px) scale(${k})` }}
         role="list"
-        aria-label="steps graph"
+        aria-label={label}
       >
         <svg width={width} height={height} aria-hidden="true">
           {/* Where lines share a trunk, the one that carried data shows: drawn last. */}
@@ -194,7 +198,7 @@ export function Dag({
               className={cls.join(" ")}
               style={{ left: x(n), top: y(n), width: W, height: H }}
               onClick={pick}
-              title={c ? "open this run" : pick ? "show its logs" : undefined}
+              title={c ? "open this run" : pick ? pickLabel : undefined}
             >
               <div className="dag-name" title={n.name}>
                 {n.name}
@@ -257,7 +261,13 @@ export function Dag({
 // layer orders lines for drawing: those to steps that didn't run first,
 // then failed, then running, and those that carried data last, on top.
 const layer = (st?: string) =>
-  st === "plain" || st === "expired" ? 0 : st === "failed" || st === "cancelled" || st === "invalid" ? 1 : st === "completed" || st === "reused" || st === "committed" ? 3 : 2;
+  st === "plain" || st === "expired" || st === "empty"
+    ? 0
+    : st === "failed" || st === "cancelled" || st === "invalid"
+      ? 1
+      : st === "completed" || st === "reused" || st === "committed" || st === "fresh"
+        ? 3
+        : 2;
 
 // track is a line from one station to another: straight along a row, or
 // along the first's row to the gap before the second's column (bx), down

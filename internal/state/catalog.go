@@ -126,6 +126,34 @@ func (s *Store) ListDatasets(ctx context.Context, tenant string) ([]Dataset, err
 		`SELECT tenant, name, partition_key, created_at FROM datasets WHERE tenant = ? ORDER BY name`, tenant)
 }
 
+// DatasetInputs returns, per dataset, the other datasets any of its data
+// versions was built from, by name: how datasets depend on each other, as
+// lineage recorded it. Keyed by tenant and dataset name; all tenants' if
+// tenant is empty.
+func (s *Store) DatasetInputs(ctx context.Context, tenant string) (map[[2]string][]string, error) {
+	rows, err := s.r.QueryContext(ctx, `
+		SELECT DISTINCT v.tenant, v.dataset, i.dataset
+		FROM data_version_inputs e
+		JOIN data_versions v ON v.id = e.data_version_id
+		JOIN data_versions i ON i.id = e.input_id
+		WHERE i.dataset != v.dataset AND (? = '' OR v.tenant = ?)
+		ORDER BY v.tenant, v.dataset, i.dataset`, tenant, tenant)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[[2]string][]string{}
+	for rows.Next() {
+		var t, d, in string
+		if err := rows.Scan(&t, &d, &in); err != nil {
+			return nil, err
+		}
+		k := [2]string{t, d}
+		out[k] = append(out[k], in)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) GetDataVersion(ctx context.Context, id string) (DataVersion, error) {
 	v, err := scanDataVersion(s.r.QueryRowContext(ctx, `SELECT `+dataVersionColumns+` FROM data_versions WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {

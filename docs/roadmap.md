@@ -409,9 +409,11 @@ each is one PR:
    schedules and subscriptions. Built: a **Data** place apart from the
    groups (`#/data`): every dataset with its state (invalid, stale, fresh,
    empty; worst partition decides), a dataset's partitions with why and
-   the run that refreshes each, a data version's files, lineage as lists and
-   the partition's versions; the sidebar counts what is stale. To do:
-   invalidating from the UI, lineage as a graph, branches. ([#79](https://github.com/alpaaaca/moksha/issues/79))
+   the run that refreshes each, and the datasets it depends on and that
+   depend on it as a graph (from lineage: `ListDatasets` gives each
+   dataset's `inputs`); the sidebar counts what is stale. To do:
+   invalidating from the UI, a data version's own page (files, lineage),
+   branches. ([#79](https://github.com/alpaaaca/moksha/issues/79))
 
 Done when: in the revenue example, invalidating a `raw.orders` data version
 marks the downstream data versions invalid, `moksha stale` and the web UI

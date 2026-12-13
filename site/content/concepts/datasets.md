@@ -124,9 +124,11 @@ a run that needs it runs its step again.
 
 The web UI's **Data** page, apart from any group, shows the same: every
 dataset with its state (invalid, stale, fresh, or nothing built yet), the
-ones that need something first. A dataset's page lists its partitions,
-why each is out of date and the run that refreshes it; picking one shows
-its latest version's files and what it was built from and into.
+ones that need something first. A dataset's page draws what it depends
+on and what depends on it, all the way up and down, as lineage recorded
+it, each dataset coloured by its state; below, its partitions, why each
+is out of date and the run that refreshes it. `moksha data` shows one
+version, its files and its lineage.
 
 ## The catalog
 

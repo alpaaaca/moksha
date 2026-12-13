@@ -533,8 +533,11 @@ type Dataset struct {
 	CreatedAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Retention, if any: per partition the latest stays, and those among the
 	// newest keep_versions or younger than keep_for.
-	KeepVersions  int32                `protobuf:"varint,5,opt,name=keep_versions,json=keepVersions,proto3" json:"keep_versions,omitempty"`
-	KeepFor       *durationpb.Duration `protobuf:"bytes,6,opt,name=keep_for,json=keepFor,proto3" json:"keep_for,omitempty"`
+	KeepVersions int32                `protobuf:"varint,5,opt,name=keep_versions,json=keepVersions,proto3" json:"keep_versions,omitempty"`
+	KeepFor      *durationpb.Duration `protobuf:"bytes,6,opt,name=keep_for,json=keepFor,proto3" json:"keep_for,omitempty"`
+	// The other datasets its data versions were built from, by name: what
+	// it depends on, as lineage recorded it.
+	Inputs        []string `protobuf:"bytes,7,rep,name=inputs,proto3" json:"inputs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -607,6 +610,13 @@ func (x *Dataset) GetKeepVersions() int32 {
 func (x *Dataset) GetKeepFor() *durationpb.Duration {
 	if x != nil {
 		return x.KeepFor
+	}
+	return nil
+}
+
+func (x *Dataset) GetInputs() []string {
+	if x != nil {
+		return x.Inputs
 	}
 	return nil
 }
@@ -1606,7 +1616,7 @@ const file_moksha_v1_catalog_proto_rawDesc = "" +
 	"\x06tenant\x18\x04 \x01(\tR\x06tenant\"\x83\x01\n" +
 	"\x1dInvalidateDataVersionResponse\x12;\n" +
 	"\rdata_versions\x18\x01 \x03(\v2\x16.moksha.v1.DataVersionR\fdataVersions\x12%\n" +
-	"\x04runs\x18\x02 \x03(\v2\x11.moksha.v1.RunRefR\x04runs\"\xf0\x01\n" +
+	"\x04runs\x18\x02 \x03(\v2\x11.moksha.v1.RunRefR\x04runs\"\x88\x02\n" +
 	"\aDataset\x12\x16\n" +
 	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
@@ -1614,7 +1624,8 @@ const file_moksha_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12#\n" +
 	"\rkeep_versions\x18\x05 \x01(\x05R\fkeepVersions\x124\n" +
-	"\bkeep_for\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\akeepFor\"\xb7\x04\n" +
+	"\bkeep_for\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\akeepFor\x12\x16\n" +
+	"\x06inputs\x18\a \x03(\tR\x06inputs\"\xb7\x04\n" +
 	"\vDataVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06tenant\x18\x02 \x01(\tR\x06tenant\x12\x18\n" +

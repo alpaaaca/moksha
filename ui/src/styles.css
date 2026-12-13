@@ -319,12 +319,12 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .dag { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .dag > svg { position: absolute; inset: 0; overflow: visible; }
 .dag-edge { fill: none; stroke: var(--dag-line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.edge-plain, .edge-expired, .edge-pending { stroke-width: 2; stroke-dasharray: 1 6; stroke: var(--faint); }
-.edge-completed, .edge-committed { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
+.edge-plain, .edge-expired, .edge-pending, .edge-empty { stroke-width: 2; stroke-dasharray: 1 6; stroke: var(--faint); }
+.edge-completed, .edge-committed, .edge-fresh { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
 .edge-reused { stroke: color-mix(in srgb, var(--ok) 32%, transparent); }
 .edge-running, .edge-waiting { stroke: var(--run); stroke-dasharray: 8 6; }
 .edge-running { animation: dag-flow 0.9s linear infinite; }
-.edge-retrying { stroke: var(--warn); }
+.edge-retrying, .edge-stale { stroke: var(--warn); }
 .edge-failed, .edge-cancelled, .edge-invalid { stroke: color-mix(in srgb, var(--bad) 70%, transparent); }
 @keyframes dag-flow { to { stroke-dashoffset: -14; } }
 .dag-node {
@@ -352,15 +352,15 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .dag-saved { display: inline-grid; place-items: center; color: var(--ok); }
 .dag-saved.partial { color: var(--faint); }
 .dag-count { font: 600 11px var(--mono); color: var(--dim); }
-.node-completed, .node-committed { --tone: var(--ok); }
-.node-completed .dag-badge, .node-committed .dag-badge { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--bg); }
+.node-completed, .node-committed, .node-fresh { --tone: var(--ok); }
+.node-completed .dag-badge, .node-committed .dag-badge, .node-fresh .dag-badge { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--bg); }
 .node-failed, .node-cancelled, .node-invalid { --tone: var(--bad); }
 .node-failed .dag-badge, .node-invalid .dag-badge { background: var(--bad); }
 .node-running, .node-waiting { --tone: var(--run); }
-.node-retrying { --tone: var(--warn); }
+.node-retrying, .node-stale { --tone: var(--warn); }
 .node-reused { --tone: color-mix(in srgb, var(--ok) 55%, var(--dim)); }
 .node-reused .dag-name { color: var(--dim); }
-.node-plain .dag-name, .node-expired .dag-name { color: var(--dim); font-weight: 500; }
+.node-plain .dag-name, .node-expired .dag-name, .node-empty .dag-name { color: var(--dim); font-weight: 500; }
 .node-expired .dag-badge { border-style: dotted; }
 .node-running .dag-badge { animation: dag-pulse 1.8s ease-out infinite; }
 @keyframes dag-pulse {
@@ -564,8 +564,6 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 .datasets td, .partitions td { vertical-align: middle; }
 .datasets td:first-child a { color: var(--fg); font-weight: 600; }
 .partitions { margin-bottom: 8px; }
-.version-detail { margin-top: 24px; }
-.version-detail h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
 .files { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .partitions .run-again { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .table-scroll { overflow-x: auto; }
