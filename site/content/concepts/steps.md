@@ -87,7 +87,10 @@ happens to the worker or the server: its result is in the run's history.
 What a step prints (stdout, stderr) and logs (`logging`) is kept with
 that attempt. The web UI shows it on the run page's Logs tab, step by step, and
 `moksha dev` prints it marked with the run and the step; a failure's
-traceback is part of it.
+traceback is part of it. A step that was retried keeps each attempt's
+output: the Logs tab shows them one after another, each under a heading
+that says how it ended, so the traceback of an attempt that was retried
+isn't taken for the step's last word.
 
 Capture follows the step's thread, so output from threads it starts, from
 subprocesses or from C libraries writing to the file descriptor isn't

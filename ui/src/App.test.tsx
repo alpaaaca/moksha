@@ -42,7 +42,7 @@ function fakeServer(world?: World) {
     stepCounts: create(StepCountsSchema, { total: 3, completed: 2, reused: 1 }),
     steps: [
       create(StepSchema, {
-        seq: 1, name: "extract", status: "completed", attempts: 1, runReason: "no previous run", why: "it ran because it hasn't run with these inputs before",
+        seq: 1, name: "extract", status: "completed", attempts: 2, runReason: "no previous run", why: "it ran because it hasn't run with these inputs before",
         dataVersion: "01M6DATAVERSIONDATAVER0001", scheduledAt: at(0), finishedAt: at(2.5), resultJson: '{"rows": 6}', dataset: "raw.orders",
       }),
       create(StepSchema, { seq: 2, name: "build", status: "completed", attempts: 0, reused: true, why: "same inputs and same code as before, so it didn't run again", scheduledAt: at(3), finishedAt: at(3), after: [1], dataset: "mart.revenue" }),
@@ -74,7 +74,8 @@ function fakeServer(world?: World) {
   });
   const runLogs: Record<string, { seq: number; step: string; attempt: number; line: { time: Timestamp; stream: string; level?: string; text: string } }[]> = {
     [daily.id]: [
-      { seq: 1, step: "extract", attempt: 1, line: { time: at(0.1), stream: "stdout", text: "reading 6 orders" } },
+      { seq: 1, step: "extract", attempt: 1, line: { time: at(0.05), stream: "stderr", text: "ConnectionError: orders API: 503" } },
+      { seq: 1, step: "extract", attempt: 2, line: { time: at(0.1), stream: "stdout", text: "reading 6 orders" } },
       { seq: 2, step: "build", attempt: 1, line: { time: at(3.1), stream: "log", level: "WARNING", text: "one order has no region" } },
     ],
     [broken.id]: [
@@ -396,7 +397,7 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(screen.getByText(/on its schedule/)).toBeInTheDocument();
   const graph = screen.getByRole("list", { name: "steps graph" });
   const nodes = within(graph).getAllByRole("listitem").map((n) => n.textContent);
-  expect(nodes.slice(0, 2)).toEqual(["extractcompleted2.5 sraw.orders", "buildreused0 msmart.revenue"]);
+  expect(nodes.slice(0, 2)).toEqual(["extractcompleted2.5 sretriedraw.orders", "buildreused0 msmart.revenue"]);
   expect(within(graph).getAllByRole("listitem").map((n) => n.className)).toEqual([
     "dag-node node-completed clickable", "dag-node node-reused clickable", "dag-node node-running clickable",
   ]);
@@ -427,6 +428,9 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   let logs = await screen.findByRole("log", { name: "log lines" });
   expect(await within(logs).findByText("reading 6 orders")).toBeInTheDocument();
   expect(within(logs).getByText("one order has no region").closest(".log-line")).toHaveTextContent(/build\s*WARNING/);
+  // A step that took more than one attempt: each line says which, and how that attempt ended.
+  expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-line")).toHaveTextContent("attempt 1 · didn't succeed, retried");
+  expect(within(logs).getByText("reading 6 orders").closest(".log-line")).toHaveTextContent("attempt 2 · succeeded");
   expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
   // A step's row opens its own logs.
   await userEvent.click(screen.getByRole("tab", { name: "Steps" }));
@@ -436,6 +440,13 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   await waitFor(() => expect(within(logs).queryByText("reading 6 orders")).not.toBeInTheDocument());
   expect(calls.getLogs.at(-1)).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA", seq: 2 });
   expect(screen.getByLabelText("logs of")).toHaveValue("2");
+  // One step's logs: a heading where each of its attempts starts, the retried one dimmed.
+  await userEvent.selectOptions(screen.getByLabelText("logs of"), "1");
+  logs = await screen.findByRole("log", { name: "log lines" });
+  expect(await within(logs).findByText("attempt 1 of 2 · didn't succeed, retried")).toBeInTheDocument();
+  expect(within(logs).getByText("attempt 2 of 2 · succeeded")).toBeInTheDocument();
+  expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-retried")).not.toBeNull();
+  expect(within(logs).getByText("reading 6 orders").closest(".log-retried")).toBeNull();
 
   // The history, in sentences; the engine's bookkeeping only when asked.
   await userEvent.click(screen.getByRole("tab", { name: "History" }));

@@ -216,6 +216,11 @@ export function Dag({
                   <div className="dag-meta">
                     <Status status={st} />
                     <span>{one ? (t === undefined ? "" : duration(t)) : `${done} of ${n.steps.length} done`}</span>
+                    {one && n.steps[0].attempts > 1 && (
+                      <span className="dag-retried" title={`took ${n.steps[0].attempts} attempts: the logs have each`}>
+                        {n.steps[0].attempts === 2 ? "retried" : `retried ${n.steps[0].attempts - 1}×`}
+                      </span>
+                    )}
                     <Saved steps={n.steps} />
                   </div>
                 )}

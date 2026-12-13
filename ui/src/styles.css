@@ -266,6 +266,12 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .log-text { flex: 1; }
 .log-line.bad .log-text, .log-line.bad .log-level { color: #ff5c5c; }
 .log-line.warn .log-text, .log-line.warn .log-level { color: #ffb224; }
+/* A step's attempts: a heading where each starts; the ones that were retried are dimmed, red and all. */
+.log-attempt { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid #2a302e; color: #9aa39f; font-weight: 600; }
+.log-lines > div:first-of-type > .log-attempt, .log-lines > .dim + div > .log-attempt { margin-top: 0; padding-top: 0; border-top: 0; }
+.log-attempt.last { color: #e6ebe9; }
+.log-retried .log-line { opacity: 0.55; }
+.log-tag { flex: none; color: #66706d; font-size: 11px; }
 
 /* History: one sentence per event, in order. */
 .story { margin-top: 8px; }
@@ -572,3 +578,5 @@ table.runs td.outcome { width: 100%; max-width: 0; overflow: hidden; text-overfl
 table.runs .num { text-align: right; }
 table.runs .run-dot { margin-right: 9px; vertical-align: 1px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dag-retried { color: var(--warn); white-space: nowrap; }
+.dag-meta > span { white-space: nowrap; }
