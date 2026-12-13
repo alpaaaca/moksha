@@ -441,22 +441,23 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-retried")).not.toBeNull();
   expect(within(logs).getByText("reading 6 orders").closest(".log-retried")).toBeNull();
 
-  // The history, in sentences; the engine's bookkeeping only when asked.
+  // The history, left to right: a box for each thing that happened, what it was about underneath.
   await userEvent.click(screen.getByRole("tab", { name: "History" }));
   const story = await screen.findByRole("list", { name: "history" });
-  await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(4));
-  expect(within(story).getAllByRole("listitem")[0]).toHaveTextContent("Started by its schedule, for day=2026-10-24");
-  expect(within(story).getAllByRole("listitem")[3]).toHaveTextContent(/build reused the existing version of mart.revenue/);
-  // Drawn first: a lane for the run and one per step, with marks where something happened.
-  const timeline = screen.getByRole("list", { name: "timeline" });
-  expect(within(timeline).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["run", "extract", "build", "report"]);
-  const mark = within(within(timeline).getByRole("listitem", { name: "extract" })).getByRole("button", { name: /attempt 1 failed: ConnectionError/ });
-  await userEvent.click(mark);
-  expect(within(story).getByText("attempt 1 failed").closest("li")).toHaveClass("lit");
+  const boxes = () => [...story.children].map((b) => b.querySelector(".moment-box strong")!.textContent);
+  await waitFor(() => expect(boxes()).toEqual(["Started", "Something failed", "A step ran", "A step reused", "Now"]));
+  const [started, failed] = [...story.children];
+  expect(started).toHaveTextContent("by its schedule, for day=2026-10-24");
+  expect(failed).toHaveTextContent("extract attempt 1 failed");
+  expect(failed).toHaveTextContent("ConnectionError: orders API: 503");
+  // The time between them on the line that joins them.
+  expect(failed.querySelector(".moment-gap")).toHaveTextContent("1.0 s");
+  // A reused step: its name, the sentence on hover, the run it came from.
+  expect(within(story).getByTitle(/build reused the existing version of mart.revenue/)).toBeInTheDocument();
   expect(within(story).getByRole("link", { name: "open that run" })).toHaveAttribute("href", "#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD");
   expect(within(story).queryByText(/Waits for a worker/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByLabelText("engine details"));
-  expect(within(story).getByText(/Waits for a worker/)).toBeInTheDocument();
+  expect(await within(story).findByText(/Waits for a worker/)).toBeInTheDocument();
   expect(within(story).getByText(/RunTaskQueued/)).toBeInTheDocument();
   await userEvent.click(within(story).getAllByRole("button", { name: "extract" })[0]);
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/1"));

@@ -256,51 +256,31 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .story { margin-top: 8px; }
 .story .toolbar { margin-top: 18px; }
 
-/* History's timeline: a lane for the run and one per step, time left to right. */
-.timeline { display: grid; gap: 3px; margin: 14px 0 0; }
-.tl-lane, .tl-axis { display: grid; grid-template-columns: minmax(90px, 160px) 1fr; gap: 12px; align-items: center; }
-.tl-name { overflow: hidden; padding: 0; font: 600 11.5px var(--mono); text-align: left; white-space: nowrap; text-overflow: ellipsis; color: var(--fg); background: none; border: 0; cursor: pointer; }
-.tl-name:hover { color: var(--accent); }
-.tl-name.run { color: var(--dim); cursor: default; }
-.tl-track { position: relative; height: 18px; border-bottom: 1px solid var(--line); }
-.tl-bar { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--run); }
-.tl-bar.bar-completed, .tl-bar.bar-continued { background: var(--ok); }
-.tl-bar.bar-reused { background: color-mix(in srgb, var(--ok) 35%, transparent); }
-.tl-bar.bar-failed, .tl-bar.bar-cancelled, .tl-bar.bar-stuck { background: var(--bad); }
-.tl-bar.bar-retrying { background: var(--warn); }
-.tl-bar.bar-waiting { background: var(--line-strong); }
-.tl-bar.bar-running { animation: blink 1.4s ease-in-out infinite; }
-@keyframes blink { 50% { opacity: 0.45; } }
-.tl-mark {
-  position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; padding: 0; border: 2px solid var(--bg); border-radius: 50%;
-  background: var(--faint); cursor: pointer;
+/* History, left to right: a box for each thing that happened, what it was
+   about underneath, the time between them on the line that joins them. */
+.moments { display: flex; align-items: flex-start; gap: 0; margin: 12px 0 0; padding: 0 0 12px; overflow-x: auto; list-style: none; }
+.moment { --tone: var(--faint); display: grid; grid-template-columns: 56px 200px; grid-template-rows: auto 1fr; flex: none; }
+.moment:first-child { grid-template-columns: 0 200px; }
+.moment.tone-accent { --tone: var(--accent); }
+.moment.tone-ok { --tone: var(--ok); }
+.moment.tone-reused { --tone: color-mix(in srgb, var(--ok) 50%, var(--faint)); }
+.moment.tone-bad { --tone: var(--bad); }
+.moment.tone-warn { --tone: var(--warn); }
+.moment.tone-run, .moment.kind-now { --tone: var(--run); }
+.moment-gap { position: relative; align-self: center; height: 100%; font: 11px var(--mono); color: var(--dim); text-align: center; }
+.moment-gap::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line-strong); }
+.moment-gap span { position: relative; top: calc(50% - 16px); display: inline-block; padding: 0 4px; background: var(--bg); }
+.moment-box {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line-strong); border-left: 3px solid var(--tone);
+  border-radius: 6px; background: var(--panel);
 }
-.tl-mark:hover { transform: scale(1.3); }
-.tl-mark.kind-problem, .tl-mark.kind-stuck { background: var(--bad); }
-.tl-mark.kind-retry { background: var(--warn); }
-.tl-mark.kind-wait { background: var(--bg); box-shadow: inset 0 0 0 2px var(--run); }
-.tl-mark.kind-run { border-radius: 3px; background: var(--accent); }
-.tl-mark.kind-data { width: 9px; height: 9px; margin-left: -4.5px; top: 4.5px; border-width: 1.5px; background: var(--dim); }
-.tl-lane:first-child .tl-bar { top: 8px; height: 2px; border-radius: 1px; }
-.tl-ticks { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--faint); }
-.history-line.lit { background: var(--hover); border-radius: 4px; }
-.history-lines { margin: 0 0 0 4px; padding: 0; list-style: none; border-left: 1px solid var(--line-strong); }
-.history-line { position: relative; display: flex; gap: 14px; padding: 4px 0 4px 18px; font-size: 13px; }
-.history-line::before {
-  content: ""; position: absolute; left: -4px; top: 11px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg);
-  background: var(--faint); box-shadow: 0 0 0 3px var(--bg);
-}
-.history-line > .mono:first-child { flex: none; padding-top: 1px; font-size: 11.5px; }
-.history-line > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.history-line.kind-started::before, .history-line.kind-finished::before { background: var(--accent); }
-.history-line.kind-step::before { background: var(--ok); }
-.history-line.kind-reused::before { background: var(--bg); box-shadow: 0 0 0 3px var(--bg), inset 0 0 0 1.5px var(--ok); }
-.history-line.kind-problem::before, .history-line.kind-stuck::before { background: var(--bad); }
-.history-line.kind-engine, .history-line.kind-reused { color: var(--dim); }
-.history-line.kind-problem, .history-line.kind-stuck { color: var(--bad); }
-.history-line.kind-started, .history-line.kind-finished { font-weight: 600; }
-.history-line .step-name { padding: 0; font: inherit; font-family: var(--mono); font-weight: 600; color: inherit; background: none; border: none; cursor: pointer; }
-.history-line .step-name:hover { color: var(--accent); }
+.moment-box strong { font-size: 13px; }
+.moment.kind-now .moment-box { border-style: dashed; border-left-style: solid; }
+.moment-details { grid-column: 2; margin: 8px 0 0; padding: 0 2px; list-style: none; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.moment-details li + li { margin-top: 3px; }
+.moment-details .step-name { padding: 0; font: 600 11.5px var(--mono); color: var(--fg); background: none; border: none; cursor: pointer; }
+.moment-details .step-name:hover { color: var(--accent); }
+.moment-details .raw-event { font-size: 10.5px; }
 .raw-event { word-break: break-all; }
 
 /* The steps graph: a line map. Each step a stop on a line, its name above
@@ -399,7 +379,7 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .palette-foot kbd { margin-right: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge-running path, .node-running .dag-badge, .spin, .status .dot, .tl-bar { animation: none !important; }
+  .edge-running path, .node-running .dag-badge, .spin, .status .dot { animation: none !important; }
   .dag-node { transition: none; }
 }
 
