@@ -225,32 +225,11 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .waiting { color: var(--warn); }
 .waiting code { color: var(--fg); }
 .waiting-box { margin: 16px 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--warn); }
-.reuse-hint { margin-top: 2px; color: var(--accent); }
+.dag-why.reuse-hint { color: var(--accent); }
 
-.steps td { vertical-align: middle; }
-.steps td:nth-child(4) { white-space: nowrap; }
-.checkpoint { white-space: nowrap; }
-.checkpoint .saved { display: inline-flex; align-items: center; gap: 5px; color: var(--ok); font-weight: 500; }
-.checkpoint .saved .mono { font-weight: 400; }
-
-/* Durability: how much of a run is checkpointed. */
-.durability { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; }
+/* Durability: shown only when some of a run isn't saved yet. */
+.durability { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
 .durability > svg { color: var(--ok); }
-.durability-bar { display: inline-flex; gap: 2px; }
-.durability-bar i { width: 14px; height: 6px; border-radius: 2px; background: var(--line-strong); }
-.durability-bar i.saved { background: var(--ok); }
-.durability-bar i.running { background: var(--run); animation: blink 1.4s ease-in-out infinite; }
-@keyframes blink { 50% { opacity: 0.35; } }
-.steps td:first-child strong { font-family: var(--mono); font-weight: 600; }
-.timeline-head { width: 20%; }
-.steps td:nth-child(6) { min-width: 200px; }
-.track { position: relative; height: 8px; border-radius: 8px; background: var(--hover); }
-.bar { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: var(--run); }
-.bar-completed { background: var(--ok); }
-.bar-failed, .bar-cancelled { background: var(--bad); }
-.bar-retrying { background: var(--warn); }
-.bar-waiting { background: var(--line-strong); }
-.bar-reused { background: var(--faint); }
 
 /* Logs: a terminal, dark in both themes. */
 .logs { margin-top: 8px; }
@@ -391,7 +370,7 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .palette-foot kbd { margin-right: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge-running path, .node-running .dag-badge, .spin, .status .dot, .durability-bar i { animation: none !important; }
+  .edge-running path, .node-running .dag-badge, .spin, .status .dot { animation: none !important; }
   .dag-node { transition: none; }
 }
 
@@ -578,3 +557,5 @@ table.runs .run-dot { margin-right: 9px; vertical-align: 1px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .dag-retried { color: var(--warn); white-space: nowrap; }
 .dag-meta > span { white-space: nowrap; }
+.dag-why { color: var(--dim); white-space: nowrap; }
+.dag-meta { overflow: hidden; }

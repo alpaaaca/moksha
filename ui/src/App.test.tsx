@@ -394,28 +394,20 @@ test("a scheduled pipeline starts by hand with the latest interval as its inputs
 test("a run: steps on a timeline, children, events, signal and cancel", async () => {
   const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
   expect(await screen.findByRole("heading", { name: "Daily revenue" })).toBeInTheDocument();
-  expect(screen.getByText(/on its schedule/)).toBeInTheDocument();
+  expect(screen.getByText(/· schedule$/)).toBeInTheDocument();
   const graph = screen.getByRole("list", { name: "steps graph" });
   const nodes = within(graph).getAllByRole("listitem").map((n) => n.textContent);
-  expect(nodes.slice(0, 2)).toEqual(["extractcompleted2.5 sretriedraw.orders", "buildreused0 msmart.revenue"]);
+  expect(nodes.slice(0, 2)).toEqual(["extract2.5 sretriednewraw.orders", "buildreused0 msmart.revenue"]);
   expect(within(graph).getAllByRole("listitem").map((n) => n.className)).toEqual([
     "dag-node node-completed clickable", "dag-node node-reused clickable", "dag-node node-running clickable",
   ]);
   expect(nodes[2]).toMatch(/^reportrunning/); // for as long as it has been running
-  const steps = screen.getAllByRole("table")[0];
-  const extract = within(steps).getByText("extract").closest("tr")!;
-  expect(extract).toHaveTextContent("2.5 s");
-  expect(extract).toHaveTextContent("it hasn't run with these inputs before");
-  expect(extract).toHaveTextContent("wrote a new version of raw.orders");
-  expect(extract).toHaveTextContent("rows 6");
-  const build = within(steps).getByText("build").closest("tr")!;
-  expect(within(build).getByText("reused")).toBeInTheDocument();
-  expect(build).toHaveTextContent("didn't run again");
-  expect(within(steps).getByText("report").closest("tr")).toHaveTextContent("running");
+  // Why a step ran, in a word on the graph; the sentence on hover. No table repeats the graph.
+  expect(within(graph).getByText("new")).toHaveAttribute("title", "it ran because it hasn't run with these inputs before");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
   expect(await screen.findByText("child")).toBeInTheDocument();
   expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
-  expect(screen.getByRole("note", { name: /^step: One function call/ })).toBeInTheDocument();
   // The steps are the run page's first tab; the logs and the history have their own.
   expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Output", "Logs", "History"]);
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Steps");
@@ -432,9 +424,9 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-line")).toHaveTextContent("attempt 1 · didn't succeed, retried");
   expect(within(logs).getByText("reading 6 orders").closest(".log-line")).toHaveTextContent("attempt 2 · succeeded");
   expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
-  // A step's row opens its own logs.
+  // A step on the graph opens its own logs.
   await userEvent.click(screen.getByRole("tab", { name: "Steps" }));
-  await userEvent.click(within(screen.getAllByRole("table")[0]).getByText("build").closest("tr")!);
+  await userEvent.click(within(screen.getByRole("list", { name: "steps graph" })).getAllByRole("listitem")[1]);
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/2"));
   logs = await screen.findByRole("log", { name: "log lines" });
   await waitFor(() => expect(within(logs).queryByText("reading 6 orders")).not.toBeInTheDocument());
@@ -476,9 +468,9 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
 
 test("a finished run shows its result on its Output tab", async () => {
   show("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD/output");
-  expect(await screen.findByRole("heading", { name: /Output/ })).toBeInTheDocument();
+  expect(await screen.findByText("total")).toBeInTheDocument();
   expect(screen.getByText("total").nextElementSibling).toHaveTextContent("775.99");
-  expect(screen.getByText(/took 4.0 s · 3 steps · all reused/)).toBeInTheDocument();
+  expect(screen.getByText(/4.0 s · 3 steps · all reused/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
 });
 
@@ -503,9 +495,10 @@ test("a failed run's logs open on the failed step", async () => {
 
 test("a step without reuse= that keeps getting the same result says it may want it", async () => {
   show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
-  const hint = await screen.findByText(/same result as 2 earlier runs with the same code and inputs/);
-  expect(hint).toHaveTextContent("it may want reuse=True");
-  expect(screen.getAllByText(/may want/)).toHaveLength(1);
+  // On the graph, a word on the step; the hint on hover.
+  const hint = await screen.findByTitle(/Same result as 2 earlier runs with the same code and inputs: it may want reuse=True/);
+  expect(hint).toHaveTextContent("same result");
+  expect(screen.getAllByTitle(/may want/)).toHaveLength(1);
 });
 
 test("a stuck run can be resumed", async () => {
@@ -672,29 +665,21 @@ test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or ru
 
 test("a run says which steps are checkpointed: saved in its event log, so a restart won't run them again", async () => {
   show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
+  // Said only while some of it isn't saved.
   const summary = await screen.findByRole("status", { name: "durability" });
-  expect(summary).toHaveTextContent("2 of 3 steps checkpointed");
-  expect(summary).toHaveTextContent("If the server or a worker stops now, these stay done and the run picks up from here; the others run again.");
-  expect([...summary.querySelectorAll(".durability-bar i")].map((i) => i.className)).toEqual(["saved", "saved", "running"]);
+  expect(summary).toHaveTextContent("2/3 saved");
 
   // On the graph: a marker on each checkpointed step.
   const graph = screen.getByRole("list", { name: "steps graph" });
   const marked = within(graph).getAllByRole("listitem").map((n) => n.querySelector(".dag-saved") !== null);
   expect(marked).toEqual([true, true, false]);
 
-  // In the steps table: when each was saved, or what a restart would do.
-  const table = screen.getAllByRole("table")[0];
-  expect(within(table).getByText("extract").closest("tr")!.querySelector(".checkpoint")).toHaveTextContent("saved");
-  expect(within(table).getByText("report").closest("tr")!.querySelector(".checkpoint")).toHaveTextContent(
-    "running: if its worker or the server stops, it runs again",
-  );
 });
 
 test("a finished run is checkpointed throughout", async () => {
   show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
-  const summary = await screen.findByRole("status", { name: "durability" });
-  expect(summary).toHaveTextContent("2 of 2 steps checkpointed");
-  expect(summary).toHaveTextContent("How each step ended is saved in the run's event log.");
+  await screen.findByRole("list", { name: "steps graph" });
+  expect(screen.queryByRole("status", { name: "durability" })).not.toBeInTheDocument();
 });
 
 function threeKinds(): World {
@@ -849,8 +834,9 @@ test("Data: every dataset, the ones that need something first, with why", async 
   expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["mart.revenue", "raw.orders", "scratch.empty"]);
   expect(rows[0]).toHaveTextContent("invalid");
   expect(rows[1]).toHaveTextContent("stale");
-  expect(rows[1]).toHaveTextContent("1 stale of 2 partitions");
-  expect(rows[2]).toHaveTextContent("nothing built yet");
+  expect(rows[1]).toHaveTextContent("stale 1/2");
+  expect(rows[2]).toHaveTextContent("empty");
+  expect(screen.getByRole("heading", { name: "Data" }).parentElement).toHaveTextContent("1 invalid · 1 stale");
   // The sidebar says from anywhere how much is out of date.
   const nav = screen.getByRole("navigation", { name: "main" });
   expect(within(nav).getByRole("link", { name: /Data/ })).toHaveClass("active");

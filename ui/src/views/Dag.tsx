@@ -218,11 +218,16 @@ export function Dag({
               <div className="dag-body">
                 {!quiet && (
                   <div className="dag-meta">
-                    <Status status={st} />
+                    {(st !== "completed" || states) && <Status status={st} />}
                     <span>{one ? (t === undefined ? "" : duration(t)) : `${done} of ${n.steps.length} done`}</span>
                     {one && n.steps[0].attempts > 1 && (
                       <span className="dag-retried" title={`took ${n.steps[0].attempts} attempts: the logs have each`}>
                         {n.steps[0].attempts === 2 ? "retried" : `retried ${n.steps[0].attempts - 1}×`}
+                      </span>
+                    )}
+                    {one && (whyWord(one) || hint(one)) && (
+                      <span className={`dag-why${hint(one) ? " reuse-hint" : ""}`} title={[one.why, hint(one)].filter(Boolean).join(". ")}>
+                        {whyWord(one) || "same result"}
                       </span>
                     )}
                     <Saved steps={n.steps} />
@@ -256,6 +261,29 @@ export function Dag({
       {note && <div className="dag-note">{note}</div>}
     </div>
   );
+}
+
+// whyWord says in a word or two why a step ran rather than being reused,
+// when there is something to say: it's new, its code or inputs changed,
+// what it would have reused was too old or invalidated. Nothing for a
+// step that doesn't reuse (the default) or was reused (its status says so).
+export function whyWord(l: Step): string {
+  const r = l.runReason;
+  if (!r || l.reused) return "";
+  if (r.startsWith("no previous run")) return "new";
+  if (r.startsWith("expired")) return "too old";
+  if (r.includes("invalidated")) return "invalidated";
+  if (/reuse|memo/.test(r)) return "";
+  const first = r.split(/[,(]/)[0].trim();
+  return r.includes(",") ? `${first} +` : first;
+}
+
+// hint is the reuse hint, for a step that ran with the same result as
+// earlier runs with the same code and inputs.
+function hint(l: Step): string {
+  return l.sameResultRuns > 0
+    ? `Same result as ${l.sameResultRuns} earlier run${l.sameResultRuns === 1 ? "" : "s"} with the same code and inputs: it may want reuse=True`
+    : "";
 }
 
 // layer orders lines for drawing: those to steps that didn't run first,

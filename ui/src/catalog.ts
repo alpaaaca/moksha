@@ -95,6 +95,14 @@ export function summary(s: DatasetState): string {
   return bad.length ? `${bad.join(", ")} of ${parts} partitions` : `${parts} partition${parts === 1 ? "" : "s"}, all up to date`;
 }
 
+// tally is how many of a partitioned dataset's partitions are in its state,
+// "1/3"; nothing when it isn't partitioned, is fresh or has nothing yet.
+export function tally(s: DatasetState): string {
+  const parts = s.partitions.length;
+  if ((s.health !== "invalid" && s.health !== "stale") || (parts === 1 && s.partitions[0].partition === "")) return "";
+  return `${s.partitions.filter((p) => p.health === s.health).length}/${parts}`;
+}
+
 const LIMIT = 1000;
 
 // useDatasetState loads one dataset's partitions and their state.

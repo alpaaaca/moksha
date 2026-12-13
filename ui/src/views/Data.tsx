@@ -3,7 +3,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { useState, type ReactNode } from "react";
 
 import { useApi } from "../api";
-import { partitionLabel, summary, useCatalog, type DatasetState, type Health, type PartitionState } from "../catalog";
+import { partitionLabel, summary, tally, useCatalog, type DatasetState, type Health, type PartitionState } from "../catalog";
 import type { Dataset as DatasetMsg } from "../gen/moksha/v1/catalog_pb";
 import { StepSchema } from "../gen/moksha/v1/run_pb";
 import { ago, duration, shortId, when } from "../format";
@@ -20,7 +20,6 @@ const EVERY = 10000;
 // The ones that need something come first.
 export function Data() {
   const catalog = useCatalog(EVERY);
-  const pipelines = usePipelines();
   const states = catalog.data;
   const count = (h: Health) => states?.filter((s) => s.health === h).length ?? 0;
 
@@ -28,8 +27,14 @@ export function Data() {
     <section>
       <div className="page-head">
         <h1>Data</h1>
+        {states && (count("invalid") > 0 || count("stale") > 0) && (
+          <span className="small">
+            {count("invalid") > 0 && <span className="error">{count("invalid")} invalid</span>}
+            {count("invalid") > 0 && count("stale") > 0 && <span className="dim"> · </span>}
+            {count("stale") > 0 && <span className="status-stale">{count("stale")} stale</span>}
+          </span>
+        )}
       </div>
-      <p className="lede">Every dataset your steps write, and whether what is there is up to date: invalidated, out of date since its inputs or code changed, or fresh.</p>
       {catalog.error && <p className="error">{catalog.error}</p>}
       {!states && !catalog.error && <p className="dim">loading…</p>}
       {states && states.length === 0 && (
@@ -39,37 +44,17 @@ export function Data() {
       )}
       {states && states.length > 0 && (
         <>
-          <dl className="stats">
-            <div>
-              <dt>datasets</dt>
-              <dd>{states.length}</dd>
-            </div>
-            <div>
-              <dt>invalid</dt>
-              <dd className={count("invalid") ? "bad" : ""}>{count("invalid")}</dd>
-            </div>
-            <div>
-              <dt>stale</dt>
-              <dd className={count("stale") ? "warn" : ""}>{count("stale")}</dd>
-            </div>
-            <div>
-              <dt>fresh</dt>
-              <dd>{count("fresh")}</dd>
-            </div>
-          </dl>
           <table className="datasets">
             <thead>
               <tr>
                 <th>dataset</th>
                 <th>state</th>
-                <th>partitions</th>
-                <th>built by</th>
-                <th>last change</th>
+                <th className="num">changed</th>
               </tr>
             </thead>
             <tbody>
               {states.map((s) => (
-                <DatasetRow key={s.dataset.name} state={s} pipelines={pipelines} />
+                <DatasetRow key={s.dataset.name} state={s} />
               ))}
             </tbody>
           </table>
@@ -79,7 +64,7 @@ export function Data() {
   );
 }
 
-function DatasetRow({ state: s, pipelines }: { state: DatasetState; pipelines: Pipelines }) {
+function DatasetRow({ state: s }: { state: DatasetState }) {
   const to = { name: "dataset", dataset: s.dataset.name } as const;
   return (
     <tr className="clickable" onClick={() => navigate(to)}>
@@ -88,14 +73,10 @@ function DatasetRow({ state: s, pipelines }: { state: DatasetState; pipelines: P
           {s.dataset.name}
         </Link>
       </td>
-      <td>
-        <HealthMark health={s.health} />
+      <td title={summary(s)}>
+        <HealthMark health={s.health} /> <span className="dim small">{tally(s)}</span>
       </td>
-      <td className="dim">{summary(s)}</td>
-      <td>
-        <BuiltBy dataset={s.dataset.name} pipelines={pipelines} />
-      </td>
-      <td className="dim" title={s.changed ? when(timestampFromMs(s.changed)) : undefined}>
+      <td className="dim num" title={s.changed ? when(timestampFromMs(s.changed)) : undefined}>
         {s.changed ? ago(timestampFromMs(s.changed)) : "never"}
       </td>
     </tr>
@@ -119,29 +100,17 @@ export function Dataset({ dataset, version }: { dataset: string; version?: strin
         <h1>{dataset}</h1>
         {state && <HealthMark health={state.health} />}
       </div>
-      {state && <p className="lede">{summary(state)}</p>}
+      {info && (
+        <p className="run-meta">
+          {summary(state!)} · {info.partitionKey ? <>by <span className="mono">{info.partitionKey}</span></> : "not partitioned"} · <BuiltBy dataset={dataset} pipelines={pipelines} /> ·{" "}
+          <span title={`since ${when(info.createdAt)}`}>keeps {retention(info)}</span>
+        </p>
+      )}
       {catalog.error && <p className="error">{catalog.error}</p>}
       {!catalog.data && !catalog.error && <p className="dim">loading…</p>}
       {catalog.data && !state && <p className="empty">No dataset {dataset} in the catalog.</p>}
-      {info && (
-        <dl className="facts meta">
-          <dt>partitioned by</dt>
-          <dd>{info.partitionKey ? <span className="mono">{info.partitionKey}</span> : "not partitioned"}</dd>
-          <dt>built by</dt>
-          <dd>
-            <BuiltBy dataset={dataset} pipelines={pipelines} />
-          </dd>
-          <dt>keeps</dt>
-          <dd>{retention(info)}</dd>
-          <dt>since</dt>
-          <dd>{when(info.createdAt)}</dd>
-        </dl>
-      )}
       {catalog.data && state && (
         <>
-          <div className="toolbar">
-            <h2>Depends on, and what depends on it</h2>
-          </div>
           <DatasetGraph dataset={dataset} catalog={catalog.data} />
         </>
       )}
@@ -157,8 +126,6 @@ export function Dataset({ dataset, version }: { dataset: string; version?: strin
                 <th>partition</th>
                 <th>state</th>
                 <th>why</th>
-                <th>latest version</th>
-                <th>versions</th>
                 <th>refresh</th>
               </tr>
             </thead>
@@ -169,11 +136,6 @@ export function Dataset({ dataset, version }: { dataset: string; version?: strin
             </tbody>
           </table>
           </div>
-          {parts.some((p) => p.health !== "fresh") && (
-            <p className="dim small">
-              Or from a terminal: <code>moksha stale {dataset}</code> lists what is out of date with the replay that refreshes it.
-            </p>
-          )}
         </>
       )}
     </section>
@@ -214,7 +176,7 @@ function DatasetGraph({ dataset, catalog }: { dataset: string; catalog: DatasetS
     create(StepSchema, {
       seq: seq.get(n)!,
       name: n,
-      dataset: summary(byName.get(n)!),
+      dataset: tally(byName.get(n)!) && `${tally(byName.get(n)!)} partitions`,
       after: inputs(n).filter((i) => keep.has(i) && seq.get(i)! < seq.get(n)!).map((i) => seq.get(i)!),
     }),
   );
@@ -242,17 +204,9 @@ function PartitionRow({ p, picked, pipelines }: { p: PartitionState; picked?: st
       <td>
         <HealthMark health={p.health} />
       </td>
-      <td className="dim">{p.reasons.length ? p.reasons.map((r, i) => <div key={i}>{r}</div>) : "—"}</td>
-      <td>
-        {p.latest ? (
-          <span>
-            <span className="mono">{shortId(p.latest.id)}</span> <span className="dim small">{ago(p.latest.committedAt)}</span>
-          </span>
-        ) : (
-          <span className="dim">none left</span>
-        )}
+      <td className="dim" title={p.reasons.join("\n") || undefined}>
+        {p.reasons.length ? p.reasons.map((r, i) => <div key={i}>{shortIds(r)}</div>) : "—"}
       </td>
-      <td className="dim">{p.versions}</td>
       <td onClick={(e) => e.stopPropagation()}>
         {p.health === "fresh" ? (
           <span className="dim">—</span>
@@ -322,10 +276,15 @@ function BuiltBy({ dataset, pipelines }: { dataset: string; pipelines: Pipelines
   return <span>{out}</span>;
 }
 
+// shortIds cuts the IDs (ULIDs) in a sentence short, as elsewhere: "…EJVAGVT".
+function shortIds(s: string): string {
+  return s.replace(/\b[0-9A-HJKMNP-TV-Z]{26}\b/g, (id) => shortId(id));
+}
+
 function retention(d: DatasetMsg): string {
   const kept: string[] = [];
   if (d.keepVersions) kept.push(`the newest ${d.keepVersions}`);
   if (d.keepFor) kept.push(`those younger than ${duration(Number(d.keepFor.seconds) * 1000)}`);
-  return kept.length ? `each partition's latest, and ${kept.join(" or ")}` : "every version";
+  return kept.length ? `the latest and ${kept.join(" or ")}` : "every version";
 }
 

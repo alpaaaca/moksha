@@ -179,19 +179,6 @@ export function checkpointed(l: Step): boolean {
   return l.status === "completed" || l.status === "failed" || l.status === "cancelled";
 }
 
-// unsaved says what happens to a step that isn't checkpointed yet if the
-// server or its worker stops now.
-export function unsaved(l: Step): string {
-  switch (stepStatus(l)) {
-    case "running":
-      return "running: if its worker or the server stops, it runs again";
-    case "retrying":
-      return "waits to retry: nothing saved yet";
-    default:
-      return "not started: nothing saved yet";
-  }
-}
-
 export function Status({ status }: { status: string }) {
   return (
     <span className={`status status-${status}`}>
@@ -245,6 +232,14 @@ export function trigger(t: string): string {
   if (t === "schedule") return "on its schedule";
   if (t === "subscription") return "by new data";
   return `by ${t}`;
+}
+
+// triggerWord says what started a run in a word or two: "schedule", "CLI".
+export function triggerWord(t: string): string {
+  if (t.startsWith("run ")) return "from another run";
+  if (t.startsWith("continue ")) return "continued";
+  if (t === "subscription") return "new data";
+  return t.replace(/^the /, "");
 }
 
 export const RUN_STATUSES = ["running", "stuck", "completed", "failed", "cancelled", "continued"];

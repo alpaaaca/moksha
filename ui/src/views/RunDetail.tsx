@@ -2,11 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useApi } from "../api";
 import type { Run, Step } from "../gen/moksha/v1/run_pb";
-import { ago, checkpointed, clock, duration, inputsText, stepStatus, ms, pretty, shortId, Status, steps, took, trigger, unsaved, Values, when } from "../format";
+import { ago, checkpointed, duration, inputsText, pretty, shortId, Status, steps, took, trigger, triggerWord, Values, when } from "../format";
 import { message, usePoll } from "../hooks";
 import { usePipelines } from "../pipelines";
 import { Link, navigate, type RunTab } from "../router";
-import { Hint } from "../words";
 import { Icon } from "../icons";
 import { Crumbs } from "./Crumbs";
 import { Dag, dbtSteps, withRuns } from "./Dag";
@@ -92,10 +91,10 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
           )}
         </span>
       </div>
-      <p className="run-meta">
-        started <span title={when(h.createdAt)}>{ago(h.createdAt, now)}</span>
-        {h.trigger && <> {trigger(h.trigger)}</>}
-        {t !== undefined && <> · {h.finishedAt ? "took" : "running for"} {duration(t)}</>} · {steps(h)}
+      <p className="run-meta" title={`run ${h.id}, started ${when(h.createdAt)}${h.trigger ? ` ${trigger(h.trigger)}` : ""}`}>
+        {ago(h.createdAt, now)}
+        {t !== undefined && <> · {duration(t)}{h.finishedAt ? "" : " so far"}</>} · {steps(h)}
+        {h.trigger && <> · {triggerWord(h.trigger)}</>}
       </p>
       {h.status === "running" && h.waiting && (
         <div className="waiting-box">
@@ -140,11 +139,6 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
       <div role="tabpanel" aria-label={TABS.find((t) => t.tab === tab)!.label}>
         {tab === "steps" && (
           <>
-            <div className="toolbar">
-              <h2>
-                Steps <Hint word="step" />
-              </h2>
-            </div>
             {graph.length > 0 && (
               <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} dbt={dbtSteps(planned)} />
             )}
@@ -154,10 +148,7 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
             {h.steps.length === 0 ? (
               <p className="dim">none yet</p>
             ) : (
-              <>
-                <Durability run={h} open={open} />
-                <Steps run={h} now={now} selected={selected} onSelect={pick} />
-              </>
+              <Durability run={h} />
             )}
             {children.data && children.data.runs.length > 0 && (
               <>
@@ -176,11 +167,6 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
         {tab === "output" &&
           (hasOutput ? (
             <>
-              <div className="toolbar">
-                <h2>
-                  Output <Hint word="version" />
-                </h2>
-              </div>
               <div className="output">
                 {h.resultJson && <Result json={h.resultJson} />}
                 <DataVersions steps={h.steps} />
@@ -197,38 +183,21 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
           ))}
         {tab === "history" && <History runId={h.id} open={open} onSelect={pick} />}
       </div>
-      <p className="dim mono small">run {h.id}</p>
     </section>
   );
 }
 
-// Durability says how much of a run is checkpointed: which steps have
-// ended and are saved in its event log, so a restart won't run them again.
-function Durability({ run: h, open }: { run: Run; open: boolean }) {
+// Durability says how much of a run is checkpointed, only when some of
+// it isn't: those steps would run again if the server or a worker stopped.
+function Durability({ run: h }: { run: Run }) {
   const saved = h.steps.filter(checkpointed).length;
   const total = h.steps.length;
+  if (saved === total) return null;
   return (
-    <div className="durability" role="status" aria-label="durability">
-      <Icon name="saved" />
-      <strong>
-        {saved} of {total} {total === 1 ? "step" : "steps"} checkpointed
-      </strong>
-      <Hint word="checkpoint" />
-      <span className="durability-bar" aria-hidden="true">
-        {h.steps.map((l) => (
-          <i key={l.seq} className={checkpointed(l) ? "saved" : stepStatus(l)} />
-        ))}
-      </span>
-      <span className="dim">
-        {!open
-          ? "How each step ended is saved in the run's event log."
-          : saved === total
-            ? "If the server or a worker stops now, the run picks up from here and none of its steps runs again."
-            : saved === 0
-              ? "Nothing saved yet: if the server or a worker stops now, its steps run from the start."
-              : "If the server or a worker stops now, these stay done and the run picks up from here; the others run again."}
-      </span>
-    </div>
+    <p className="durability dim small" role="status" aria-label="durability" title="Saved in the run's event log: if the server or a worker stops, these stay done and the others run again.">
+      <Icon name="saved" size={13} />
+      {saved}/{total} saved
+    </p>
   );
 }
 
@@ -281,99 +250,6 @@ function Result({ json }: { json: string }) {
     );
   }
   return <pre>{pretty(json)}</pre>;
-}
-
-// Steps lays the steps out on the run's timeline: when each started and how
-// long it took, whether it ran or was reused, and what it returned.
-function Steps({ run, now, selected, onSelect }: { run: Run; now: number; selected: number; onSelect: (seq: number) => void }) {
-  const start = ms(run.createdAt)!;
-  const end = Math.max(ms(run.finishedAt) ?? now, ...run.steps.map((l) => ms(l.finishedAt) ?? now), start + 1);
-  const span = end - start;
-  return (
-    <table className="steps">
-      <thead>
-        <tr>
-          <th>step</th>
-          <th>
-            status <Hint word="reused" />
-          </th>
-          <th className="timeline-head">
-            timeline <span className="dim">({duration(span)})</span>
-          </th>
-          <th>took</th>
-          <th>
-            checkpoint <Hint word="checkpoint" />
-          </th>
-          <th>why</th>
-          <th>
-            output <Hint word="version" />
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {run.steps.map((l) => (
-          <Step key={l.seq} step={l} start={start} span={span} now={now} selected={l.seq === selected} onSelect={() => onSelect(l.seq)} />
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function Step({ step: l, start, span, now, selected, onSelect }: { step: Step; start: number; span: number; now: number; selected: boolean; onSelect: () => void }) {
-  const from = ms(l.scheduledAt) ?? start;
-  const to = ms(l.finishedAt) ?? now;
-  const left = ((from - start) / span) * 100;
-  const width = Math.max(((to - from) / span) * 100, 0.6);
-  const t = took(l.scheduledAt, l.finishedAt, now);
-  return (
-    <tr className={`clickable${selected ? " selected" : ""}`} onClick={onSelect} title="show its logs">
-      <td>
-        <strong>{l.name}</strong>
-      </td>
-      <td>
-        <Status status={stepStatus(l)} />
-        {l.reason && (
-          <div className="error small">
-            {l.reason}
-            {l.message ? `: ${l.message}` : ""}
-          </div>
-        )}
-      </td>
-      <td className="timeline">
-        <div className="track">
-          <div className={`bar bar-${stepStatus(l)}`} style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%` }} />
-        </div>
-      </td>
-      <td>{t === undefined ? "–" : duration(t)}</td>
-      <td className="checkpoint">
-        {checkpointed(l) ? (
-          <span className="saved" title={`saved in the run's event log at ${when(l.finishedAt)}: it won't run again in this run`}>
-            <Icon name="saved" size={13} />
-            saved <span className="mono dim">{clock(l.finishedAt, 1)}</span>
-          </span>
-        ) : (
-          <span className="dim small">{unsaved(l)}</span>
-        )}
-      </td>
-      <td className="dim">
-        {l.why}
-        {l.attempts > 1 && <div>{l.attempts} attempts</div>}
-        {l.sameResultRuns > 0 && (
-          <div className="reuse-hint small" title="If it reads nothing but its code, inputs and arguments, @mk.step(reuse=True) would reuse it">
-            same result as {l.sameResultRuns} earlier run{l.sameResultRuns === 1 ? "" : "s"} with the same code and inputs: it may want <code>reuse=True</code>
-          </div>
-        )}
-      </td>
-      <td>
-        <Values json={l.resultJson} />
-        {l.dataVersion && (
-          <div className="dim small" title={`version ${l.dataVersion}`}>
-            {l.reused ? "reused a version of" : "wrote a new version of"} <span className="mono">{l.dataset || shortId(l.dataVersion)}</span>
-          </div>
-        )}
-      </td>
-    </tr>
-  );
 }
 
 function SignalForm({ onSend }: { onSend: (name: string, payload: string) => Promise<void> }) {
