@@ -5,8 +5,9 @@ import { Icon, Logo } from "./icons";
 import { usePoll } from "./hooks";
 import { broken, useLoopRuns } from "./loops";
 import { groupLabel, usePipelines, type Pipelines } from "./pipelines";
-import { Link, PIPELINE_TABS, useRoute, type Route } from "./router";
+import { Link, PIPELINE_TABS, RUN_TABS, useRoute, type Route } from "./router";
 import { Activity } from "./views/Activity";
+import { Data, Dataset } from "./views/Data";
 import { Home } from "./views/Home";
 import { Loops } from "./views/Loops";
 import { Palette } from "./views/Palette";
@@ -39,7 +40,7 @@ export function App() {
       <Sidebar route={route} onSearch={() => setPalette(true)} />
       <main>
         {route.name === "run" ? (
-          <RunDetail key={route.id} id={route.id} step={route.step} />
+          <RunDetail key={route.id} id={route.id} tab={route.tab ?? RUN_TABS[0]} step={route.step} />
         ) : route.name === "pipeline" ? (
           <Pipeline run={route.run} tab={route.tab ?? PIPELINE_TABS[0]} />
         ) : route.name === "runs" ? (
@@ -52,6 +53,10 @@ export function App() {
           <Activity />
         ) : route.name === "workers" ? (
           <WorkersPage />
+        ) : route.name === "data" ? (
+          <Data />
+        ) : route.name === "dataset" ? (
+          <Dataset key={route.dataset} dataset={route.dataset} version={route.version} />
         ) : (
           <Home />
         )}
@@ -73,7 +78,7 @@ function useRunName(id?: string): string | undefined {
 // Sidebar: at home, the groups and what is apart from any group. In a
 // group (on its pages, and on its pipelines' and runs' pages), its three
 // kinds of work each have a place: what ends, what waits for someone, what
-// never ends; then, apart, the records and the machines.
+// never ends; then, apart, the records, the data and the machines.
 function Sidebar({ route, onSearch }: { route: Route; onSearch: () => void }) {
   const pipelines = usePipelines();
   const runName = useRunName(route.name === "run" ? route.id : undefined);
@@ -134,6 +139,11 @@ function Sidebar({ route, onSearch }: { route: Route; onSearch: () => void }) {
           <Icon name="runs" size={15} />
           Runs
         </Link>
+        <Link to={{ name: "data" }} className={cls(route.name === "data" || route.name === "dataset")}>
+          <Icon name="dataset" size={15} />
+          Data
+          <StaleCount />
+        </Link>
         <Link to={{ name: "workers" }} className={cls(route.name === "workers")}>
           <Icon name="workers" size={15} />
           Workers
@@ -145,6 +155,14 @@ function Sidebar({ route, onSearch }: { route: Route; onSearch: () => void }) {
 }
 
 const COUNTS_MS = 5000;
+
+// StaleCount says from any page how many datasets are out of date.
+function StaleCount() {
+  const api = useApi();
+  const stale = usePoll(() => api.catalog.listStale({}), [], 15000).data?.stale;
+  const n = new Set(stale?.map((s) => s.dataVersion?.dataset)).size;
+  return n ? <span className="nav-count" title={`${n} dataset${n === 1 ? "" : "s"} out of date`}>{n}</span> : null;
+}
 
 // The counts say from any page of a group what its Pipelines page leaves
 // out: how much waits for an answer, and how many loops broke.

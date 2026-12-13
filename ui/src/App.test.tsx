@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate, timestampMs, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { createRouterTransport } from "@connectrpc/connect";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ApiProvider, apiFor } from "./api";
@@ -11,6 +11,7 @@ import { utcDay } from "./views/PipelineRuns";
 import { RunSchema, RunService, StepCountsSchema, StepSchema } from "./gen/moksha/v1/run_pb";
 import { LogService } from "./gen/moksha/v1/log_pb";
 import { DeployService } from "./gen/moksha/v1/deploy_pb";
+import { CatalogService, DataVersionSchema } from "./gen/moksha/v1/catalog_pb";
 
 const start = new Date(2026, 9, 24, 3, 0, 0);
 const at = (seconds: number) => timestampFromDate(new Date(start.getTime() + seconds * 1000));
@@ -81,6 +82,17 @@ function fakeServer(world?: World) {
       { seq: 2, step: "build", attempt: 1, line: { time: at(1.1), stream: "stderr", text: "ValueError: no orders" } },
     ],
   };
+  // The catalog: raw.orders has a fresh partition and a stale one;
+  // mart.revenue's newest version was invalidated, an older one is left.
+  const dv = (id: string, dataset: string, partition: string, state: string, seconds: number, reason = "") =>
+    create(DataVersionSchema, { id, dataset, partition, state, reason, runId: daily.id, stepSeq: 1, createdAt: at(seconds), committedAt: at(seconds) });
+  const catalog = [
+    dv("01M6DVORDERS23000000000000", "raw.orders", "2026-10-23", "committed", 0),
+    dv("01M6DVORDERS24000000000000", "raw.orders", "2026-10-24", "committed", 10),
+    dv("01M6DV0LDREVENUE0000000000", "mart.revenue", "2026-10-24", "invalid", 1, "promote_failed"),
+    dv("01M6DVREVENUE0LD0000000000", "mart.revenue", "2026-10-24", "committed", 2),
+    dv("01M6DVREVENUENEW0000000000", "mart.revenue", "2026-10-24", "invalid", 20, "bad orders upstream"),
+  ];
   const transport = createRouterTransport(({ service }) => {
     service(RunService, {
       listRuns(req) {
@@ -184,6 +196,43 @@ function fakeServer(world?: World) {
           projects: Object.entries(projects).map(([project, pipelines], i) => ({
             project, version: i + 3, buildId: `b-${project}`, dir: `/src/${project}`, pipelines, by: "ana", deployedAt: t0,
           })),
+        };
+      },
+    });
+    service(CatalogService, {
+      listDatasets() {
+        return {
+          datasets: [
+            { name: "raw.orders", partitionKey: "day", createdAt: t0, keepVersions: 3 },
+            { name: "mart.revenue", partitionKey: "day", createdAt: t0 },
+            { name: "scratch.empty", createdAt: t0 },
+          ],
+        };
+      },
+      listPartitions(req) {
+        return { partitions: catalog.filter((v) => v.dataset === req.dataset && v.state === "committed" && v.id !== "01M6DV0LDREVENUE0000000000").map((v) => ({ partition: v.partition, latest: v, dataVersions: 1 })) };
+      },
+      listDataVersions(req) {
+        return {
+          dataVersions: catalog.filter(
+            (v) => v.dataset === req.dataset && (req.partition === undefined || v.partition === req.partition) && (!req.states.length || req.states.includes(v.state)),
+          ),
+        };
+      },
+      listStale(req) {
+        const v = catalog.find((d) => d.id === "01M6DVORDERS24000000000000")!;
+        const all = [{ dataVersion: v, step: "extract", reasons: ["the step's code changed (build b-revenue)"], run: { id: daily.id, name: "daily", paramsJson: '{"day":"2026-10-24"}' } }];
+        return { stale: all.filter((s) => !req.dataset || s.dataVersion.dataset === req.dataset) };
+      },
+      getDataVersion(req) {
+        const v = catalog.find((d) => d.id === req.id);
+        const orders = catalog.find((d) => d.id === "01M6DVORDERS24000000000000")!;
+        return {
+          dataVersion: v,
+          step: "build",
+          manifest: { data: "data/default/mart.revenue/", files: [{ path: "part-0.parquet", size: 2048n, sha256: "ab" }] },
+          upstream: { dataVersions: [v!, orders], edges: [{ dataVersionId: req.id, inputId: orders.id, name: "orders" }] },
+          downstream: { dataVersions: [v!], edges: [] },
         };
       },
     });
@@ -363,18 +412,33 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(build).toHaveTextContent("didn't run again");
   expect(within(steps).getByText("report").closest("tr")).toHaveTextContent("running");
 
-  // Logs: all steps, each line marked with its step; a step shows its own.
-  const logs = screen.getByRole("log", { name: "log lines" });
+  expect(await screen.findByText("child")).toBeInTheDocument();
+  expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
+  expect(screen.getByRole("note", { name: /^step: One function call/ })).toBeInTheDocument();
+  // The steps are the run page's first tab; the logs and what happened have their own.
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Output", "Logs", "What happened"]);
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Steps");
+  expect(screen.queryByRole("log", { name: "log lines" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "what happened" })).not.toBeInTheDocument();
+
+  // Logs: all steps, each line marked with its step.
+  await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs"));
+  let logs = await screen.findByRole("log", { name: "log lines" });
   expect(await within(logs).findByText("reading 6 orders")).toBeInTheDocument();
   expect(within(logs).getByText("one order has no region").closest(".log-line")).toHaveTextContent(/build\s*WARNING/);
-  await userEvent.click(build);
+  expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
+  // A step's row opens its own logs.
+  await userEvent.click(screen.getByRole("tab", { name: "Steps" }));
+  await userEvent.click(within(screen.getAllByRole("table")[0]).getByText("build").closest("tr")!);
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/2"));
+  logs = await screen.findByRole("log", { name: "log lines" });
   await waitFor(() => expect(within(logs).queryByText("reading 6 orders")).not.toBeInTheDocument());
   expect(calls.getLogs.at(-1)).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA", seq: 2 });
   expect(screen.getByLabelText("logs of")).toHaveValue("2");
-  expect(await screen.findByText("child")).toBeInTheDocument();
-  expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
 
   // What happened, in sentences; the engine's bookkeeping only when asked.
+  await userEvent.click(screen.getByRole("tab", { name: "What happened" }));
   const story = await screen.findByRole("list", { name: "what happened" });
   await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(3));
   expect(within(story).getAllByRole("listitem")[0]).toHaveTextContent("Started by its schedule, for day=2026-10-24");
@@ -385,8 +449,8 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(within(story).getByText(/Waits for a worker/)).toBeInTheDocument();
   expect(within(story).getByText(/RunTaskQueued/)).toBeInTheDocument();
   await userEvent.click(within(story).getByRole("button", { name: "extract" }));
-  expect(screen.getByLabelText("logs of")).toHaveValue("1");
-  expect(screen.getByRole("note", { name: /^step: One function call/ })).toBeInTheDocument();
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/1"));
+  expect(await screen.findByLabelText("logs of")).toHaveValue("1");
   expect(screen.getByText("2026-10-24")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Resume" })).not.toBeInTheDocument();
 
@@ -399,8 +463,8 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   await waitFor(() => expect(calls.cancelRun?.[0]).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
 });
 
-test("a finished run shows its result", async () => {
-  show("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD");
+test("a finished run shows its result on its Output tab", async () => {
+  show("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD/output");
   expect(await screen.findByRole("heading", { name: /Output/ })).toBeInTheDocument();
   expect(screen.getByText("total").nextElementSibling).toHaveTextContent("775.99");
   expect(screen.getByText(/took 4.0 s · 3 steps · all reused/)).toBeInTheDocument();
@@ -408,15 +472,16 @@ test("a finished run shows its result", async () => {
 });
 
 test("a run opened on a step shows that step's log", async () => {
-  const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/1");
+  const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/1"); // as links had it before the tabs
   const logs = await screen.findByRole("log", { name: "log lines" });
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Logs");
   expect(await within(logs).findByText("reading 6 orders")).toBeInTheDocument();
   expect(within(logs).queryByText("one order has no region")).not.toBeInTheDocument();
   expect(calls.getLogs[0]).toMatchObject({ seq: 1 });
 });
 
-test("a failed run opens on the failed step's log", async () => {
-  const { calls } = show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
+test("a failed run's logs open on the failed step", async () => {
+  const { calls } = show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE/logs");
   const logs = await screen.findByRole("log", { name: "log lines" });
   expect(await within(logs).findByText("ValueError: no orders")).toBeInTheDocument();
   expect(within(logs).queryByText("reading 0 orders")).not.toBeInTheDocument();
@@ -482,6 +547,16 @@ test("pipeline tabs have their own URLs; the steps' is the pipeline's", () => {
   expect(parse("#/pipelines/daily/nope")).toEqual({ name: "pipeline", run: "daily" });
   expect(href({ name: "pipeline", run: "daily", tab: "steps" })).toBe("#/pipelines/daily");
   expect(href({ name: "pipeline", run: "daily", tab: "runs" })).toBe("#/pipelines/daily/runs");
+  expect(parse("#/runs/01M6X")).toEqual({ name: "run", id: "01M6X" });
+  expect(parse("#/runs/01M6X/steps")).toEqual({ name: "run", id: "01M6X" });
+  expect(parse("#/runs/01M6X/output")).toEqual({ name: "run", id: "01M6X", tab: "output" });
+  expect(parse("#/runs/01M6X/logs/2")).toEqual({ name: "run", id: "01M6X", tab: "logs", step: 2 });
+  expect(parse("#/runs/01M6X/2")).toEqual({ name: "run", id: "01M6X", tab: "logs", step: 2 });
+  expect(href({ name: "run", id: "01M6X", step: 2 })).toBe("#/runs/01M6X/logs/2");
+  expect(href({ name: "run", id: "01M6X", tab: "history" })).toBe("#/runs/01M6X/history");
+  expect(parse("#/data")).toEqual({ name: "data" });
+  expect(parse("#/data/raw.orders/01M6X")).toEqual({ name: "dataset", dataset: "raw.orders", version: "01M6X" });
+  expect(href({ name: "dataset", dataset: "raw.orders" })).toBe("#/data/raw.orders");
 });
 
 test("a dbt project's steps show before it runs", async () => {
@@ -554,14 +629,16 @@ test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or ru
   show("#/groups/revenue");
   const nav = screen.getByRole("navigation", { name: "main" });
   // In a group: a way back, the group, its three places, then what is apart from groups.
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["All groups", "Pipelines", "Signals", "Loops", "Runs", "Workers"]);
+  // A link's text without the count beside it (Data's: how much is out of date).
+  const names = () => within(nav).getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""));
+  expect(names()).toEqual(["All groups", "Pipelines", "Signals", "Loops", "Runs", "Data", "Workers"]);
   expect(nav).toHaveTextContent("revenue");
   expect(within(nav).getByRole("link", { name: "Pipelines" })).toHaveClass("active");
   expect(within(nav).getByRole("link", { name: "Signals" })).toHaveAttribute("href", "#/groups/revenue/signals");
   await userEvent.click(within(nav).getByRole("link", { name: "Runs" }));
   await waitFor(() => expect(window.location.hash).toBe("#/activity"));
-  // Apart from any group: only the groups, the runs, the workers.
-  await waitFor(() => expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Groups", "Runs", "Workers"]));
+  // Apart from any group: only the groups, the runs, the data, the workers.
+  await waitFor(() => expect(names()).toEqual(["Groups", "Runs", "Data", "Workers"]));
   expect(await screen.findByRole("heading", { name: "Runs" })).toBeInTheDocument();
   expect(await screen.findByText("hourly")).toBeInTheDocument(); // every pipeline's runs
 
@@ -750,4 +827,54 @@ test("pipelines that name no group have a card of their own on home", async () =
   expect(loose).toHaveTextContent("no project deployed it");
   expect(within(loose).getByRole("link", { name: /^Pipelines/ })).toHaveAttribute("href", "#/groups/~");
   expect(parse("#/runs")).toEqual({ name: "home" }); // the old start page's URL lands home
+});
+
+test("Data: every dataset, the ones that need something first, with why", async () => {
+  show("#/data");
+  expect(await screen.findByRole("heading", { name: "Data" })).toBeInTheDocument();
+  const table = await screen.findByRole("table");
+  await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(4));
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["mart.revenue", "raw.orders", "scratch.empty"]);
+  expect(rows[0]).toHaveTextContent("invalid");
+  expect(rows[1]).toHaveTextContent("stale");
+  expect(rows[1]).toHaveTextContent("1 stale of 2 partitions");
+  expect(rows[2]).toHaveTextContent("nothing built yet");
+  // The sidebar says from anywhere how much is out of date.
+  const nav = screen.getByRole("navigation", { name: "main" });
+  expect(within(nav).getByRole("link", { name: /Data/ })).toHaveClass("active");
+  await waitFor(() => expect(within(nav).getByTitle("1 dataset out of date")).toHaveTextContent("1"));
+
+  await userEvent.click(within(rows[1]).getByRole("link", { name: "raw.orders" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders"));
+});
+
+test("a dataset: its partitions, why each is out of date, and the run that refreshes it; a version's lineage and files", async () => {
+  const server = show("#/data/raw.orders");
+  expect(await screen.findByRole("heading", { name: "raw.orders" })).toBeInTheDocument();
+  expect(await screen.findByText("the newest 3", { exact: false })).toBeInTheDocument();
+  const table = await screen.findByRole("table");
+  await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(3));
+  const [stale, fresh] = within(table).getAllByRole("row").slice(1);
+  expect(stale).toHaveTextContent("2026-10-24");
+  expect(stale).toHaveTextContent("the step's code changed");
+  expect(within(stale).getByRole("link", { name: "the run that built it (Daily revenue)" })).toHaveAttribute("href", "#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
+  expect(fresh).toHaveTextContent("fresh");
+  expect(within(fresh).queryByRole("button", { name: "Run again" })).not.toBeInTheDocument();
+  // Run again: the same pipeline with the same inputs, then its page.
+  await userEvent.click(within(stale).getByRole("button", { name: "Run again" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA"));
+  expect(server.calls.startRun).toEqual([expect.objectContaining({ name: "daily", paramsJson: '{"day":"2026-10-24"}', trigger: "the web UI" })]);
+
+  cleanup();
+  show("#/data/mart.revenue/01M6DVREVENUENEW0000000000");
+  const parts = await screen.findByRole("table", { name: "partitions" });
+  await waitFor(() => expect(within(parts).getAllByRole("row")).toHaveLength(2));
+  const row = within(parts).getAllByRole("row")[1];
+  // Invalidated after its latest: invalid, with the reason; the failed promote doesn't count.
+  expect(row).toHaveTextContent("invalid");
+  expect(row).toHaveTextContent("bad orders upstream");
+  expect(row).toHaveClass("selected");
+  expect(await screen.findByText("part-0.parquet")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "raw.orders" })).toHaveAttribute("href", "#/data/raw.orders/01M6DVORDERS24000000000000");
 });

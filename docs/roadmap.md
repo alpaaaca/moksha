@@ -271,8 +271,9 @@ each is one PR:
    start page has a stats strip and each pipeline's run times as bars; a
    pipeline's recent runs are a feed of the datasets each wrote and
    reused (instead of the grid of squares), with failed and running
-   steps; a run's page leads with its output and data versions, then the
-   graph, its steps, logs as a terminal and what happened as a timeline.
+   steps; a run's page has a tab each for its steps (the graph and the
+   table), its output and data versions, its logs as a terminal and what
+   happened as a timeline (`#/runs/<id>/<tab>`).
    `with_steps` steps now carry their dataset. A run's page says which
    steps are checkpointed (how they ended is saved in the run's event
    log, so a restart won't run them again): how many, a marker on the
@@ -405,7 +406,12 @@ each is one PR:
 7. **Web UI: catalog**: datasets, partitions and data versions with stale and
    invalid marked, lineage up and down as a graph, a data version's files, and
    invalidating from the UI (with the same dry run first);
-   schedules and subscriptions. ([#79](https://github.com/alpaaaca/moksha/issues/79))
+   schedules and subscriptions. Built: a **Data** place apart from the
+   groups (`#/data`): every dataset with its state (invalid, stale, fresh,
+   empty; worst partition decides), a dataset's partitions with why and
+   the run that refreshes each, a data version's files, lineage as lists and
+   the partition's versions; the sidebar counts what is stale. To do:
+   invalidating from the UI, lineage as a graph, branches. ([#79](https://github.com/alpaaaca/moksha/issues/79))
 
 Done when: in the revenue example, invalidating a `raw.orders` data version
 marks the downstream data versions invalid, `moksha stale` and the web UI

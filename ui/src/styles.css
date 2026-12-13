@@ -571,3 +571,21 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 .hour.faded .hour-bar { opacity: 0.35; }
 .hour-label { height: 12px; font: 10px/12px var(--mono); color: var(--faint); text-align: left; }
 @media (prefers-reduced-motion: reduce) { .hour-bar { transition: none; } }
+
+/* The Data pages: datasets and their state. */
+.status-fresh .dot { background: var(--ok); }
+.status-stale { color: var(--warn); }
+.status-stale .dot { background: var(--warn); }
+.status-empty .dot, .status-expired .dot, .status-pending .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.stats dd.warn { color: var(--warn); }
+.datasets td, .partitions td { vertical-align: middle; }
+.datasets td:first-child a { color: var(--fg); font-weight: 600; }
+.partitions { margin-bottom: 8px; }
+.version-detail { margin-top: 24px; }
+.version-detail h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.version-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; }
+.files { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.partitions .run-again { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.table-scroll { overflow-x: auto; }
+.partitions td:first-child, .partitions td:nth-child(4), .partitions td:last-child { white-space: nowrap; }
+.partitions td:nth-child(3) { min-width: 220px; }

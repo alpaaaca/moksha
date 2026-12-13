@@ -85,7 +85,7 @@ happens to the worker or the server: its result is in the run's history.
 ## Output and logs
 
 What a step prints (stdout, stderr) and logs (`logging`) is kept with
-that attempt. The web UI shows it on the run's page, step by step, and
+that attempt. The web UI shows it on the run page's Logs tab, step by step, and
 `moksha dev` prints it marked with the run and the step; a failure's
 traceback is part of it.
 

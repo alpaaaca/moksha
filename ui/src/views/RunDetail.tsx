@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { useApi } from "../api";
 import type { Run, Step } from "../gen/moksha/v1/run_pb";
 import { ago, checkpointed, clock, duration, inputsText, stepStatus, ms, pretty, shortId, Status, steps, took, trigger, unsaved, Values, when } from "../format";
 import { message, usePoll } from "../hooks";
 import { usePipelines } from "../pipelines";
-import { Link } from "../router";
+import { Link, navigate, type RunTab } from "../router";
 import { Hint } from "../words";
 import { Icon } from "../icons";
 import { Crumbs } from "./Crumbs";
@@ -17,10 +17,18 @@ import { Waiting, Workers } from "./Waiting";
 
 const OPEN = ["running", "stuck"];
 
-// RunDetail: one run of a pipeline: what went in, how long each step took
-// and why it ran, and what came out; what happened, in order; refreshed
-// while it is open, with cancel, resume and signal.
-export function RunDetail({ id, step }: { id: string; step?: number }) {
+const TABS: { tab: RunTab; label: string }[] = [
+  { tab: "steps", label: "Steps" },
+  { tab: "output", label: "Output" },
+  { tab: "logs", label: "Logs" },
+  { tab: "history", label: "What happened" },
+];
+
+// RunDetail: one run of a pipeline: what went in, and a tab each for how
+// long each step took and why it ran, what came out, what its steps
+// printed, and what happened, in order; refreshed while it is open, with
+// cancel, resume and signal above the tabs.
+export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: number }) {
   const api = useApi();
   const pipelines = usePipelines();
   const run = usePoll(() => api.runs.getRun({ runId: id }), [id]);
@@ -29,6 +37,9 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
   const children = usePoll(() => api.runs.listRuns({ parentId: id, limit: 100 }), [id]);
   const [actionError, setActionError] = useState("");
   const [picked, setPicked] = useState<number | undefined>(step); // the step whose logs show; unset: a failed step, else all
+  useEffect(() => {
+    if (step !== undefined) setPicked(step);
+  }, [step]);
 
   async function act(f: () => Promise<unknown>) {
     setActionError("");
@@ -48,10 +59,12 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
   // The pipeline's planned steps with this run's: what is still to come shows too.
   const planned = pipelines.info(h.name)?.steps ?? [];
   const graph = withRuns(planned, h.steps);
+  // pick opens a step's logs; 0: every step's.
   const pick = (seq: number) => {
     setPicked(seq);
-    document.getElementById("logs")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    navigate({ name: "run", id: h.id, tab: "logs", step: seq || undefined });
   };
+  const hasOutput = !!h.resultJson || h.steps.some((l) => l.dataVersion);
 
   return (
     <section>
@@ -115,50 +128,75 @@ export function RunDetail({ id, step }: { id: string; step?: number }) {
         </p>
       )}
 
-      {(h.resultJson || h.steps.some((l) => l.dataVersion)) && (
-        <>
-          <h2>
-            Output <Hint word="version" />
-          </h2>
-          <div className="output">
-            {h.resultJson && <Result json={h.resultJson} />}
-            <DataVersions steps={h.steps} />
-          </div>
-        </>
-      )}
       {open && <SignalForm onSend={(name, payload) => act(() => api.runs.signalRun({ runId: h.id, name, payloadJson: payload }))} />}
 
-      <h2>
-        Steps <Hint word="step" />
-      </h2>
-      {graph.length > 0 && <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} dbt={dbtSteps(planned)} />}
-      {graph.some((l) => l.seq < 0 && !children.data?.runs.some((c) => c.name === l.name)) && <p className="dim small">plain: {open ? "not run yet" : "not in this run"}</p>}
-      {h.steps.length === 0 ? (
-        <p className="dim">none yet</p>
-      ) : (
-        <>
-          <Durability run={h} open={open} />
-          <Steps run={h} now={now} selected={selected} onSelect={pick} />
-          <div id="logs">
-            <Logs runId={h.id} steps={h.steps} seq={selected} onSelect={setPicked} open={open} />
-          </div>
-        </>
-      )}
-
-      {children.data && children.data.runs.length > 0 && (
-        <>
-          <h2>Runs it started</h2>
-          <ul>
-            {children.data.runs.map((c) => (
-              <li key={c.id}>
-                <Link to={{ name: "run", id: c.id }}>{pipelines.title(c.name)}</Link> <Values json={c.paramsJson} /> <Status status={c.status} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <History runId={h.id} open={open} onSelect={pick} />
+      <nav className="tabs" role="tablist" aria-label="run">
+        {TABS.map((t) => (
+          <Link key={t.tab} to={{ name: "run", id: h.id, tab: t.tab }} role="tab" selected={t.tab === tab} className={t.tab === tab ? "tab active" : "tab"}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      <div role="tabpanel" aria-label={TABS.find((t) => t.tab === tab)!.label}>
+        {tab === "steps" && (
+          <>
+            <div className="toolbar">
+              <h2>
+                Steps <Hint word="step" />
+              </h2>
+            </div>
+            {graph.length > 0 && (
+              <Dag steps={graph} now={now} selected={selected} onSelect={pick} runs={runNames(planned, children.data?.runs)} dbt={dbtSteps(planned)} />
+            )}
+            {graph.some((l) => l.seq < 0 && !children.data?.runs.some((c) => c.name === l.name)) && (
+              <p className="dim small">plain: {open ? "not run yet" : "not in this run"}</p>
+            )}
+            {h.steps.length === 0 ? (
+              <p className="dim">none yet</p>
+            ) : (
+              <>
+                <Durability run={h} open={open} />
+                <Steps run={h} now={now} selected={selected} onSelect={pick} />
+              </>
+            )}
+            {children.data && children.data.runs.length > 0 && (
+              <>
+                <h2>Runs it started</h2>
+                <ul>
+                  {children.data.runs.map((c) => (
+                    <li key={c.id}>
+                      <Link to={{ name: "run", id: c.id }}>{pipelines.title(c.name)}</Link> <Values json={c.paramsJson} /> <Status status={c.status} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+        {tab === "output" &&
+          (hasOutput ? (
+            <>
+              <div className="toolbar">
+                <h2>
+                  Output <Hint word="version" />
+                </h2>
+              </div>
+              <div className="output">
+                {h.resultJson && <Result json={h.resultJson} />}
+                <DataVersions steps={h.steps} />
+              </div>
+            </>
+          ) : (
+            <p className="dim">{open ? "nothing yet: no step has written data and the run hasn't returned" : "nothing: the run returned nothing and wrote no data"}</p>
+          ))}
+        {tab === "logs" &&
+          (h.steps.length === 0 ? (
+            <p className="dim">no steps yet</p>
+          ) : (
+            <Logs runId={h.id} steps={h.steps} seq={selected} onSelect={pick} open={open} />
+          ))}
+        {tab === "history" && <History runId={h.id} open={open} onSelect={pick} />}
+      </div>
       <p className="dim mono small">run {h.id}</p>
     </section>
   );
@@ -203,7 +241,13 @@ function DataVersions({ steps }: { steps: Step[] }) {
       {out.map((l) => (
         <li key={l.seq} className={l.reused ? "reused" : "wrote"}>
           <Icon name={l.reused ? "reused" : "dataset"} size={14} />
-          <span className="mono">{l.dataset || l.name}</span>
+          {l.dataset ? (
+            <Link to={{ name: "dataset", dataset: l.dataset, version: l.dataVersion }} className="mono">
+              {l.dataset}
+            </Link>
+          ) : (
+            <span className="mono">{l.name}</span>
+          )}
           <span className="dim">{l.reused ? "reused" : "new version"}</span>
           <span className="mono dim" title={`version ${l.dataVersion}`}>
             {shortId(l.dataVersion)}
