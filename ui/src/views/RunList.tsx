@@ -141,9 +141,10 @@ export const failing = (runs: Run[]) => {
   return last?.status === "failed" || last?.status === "stuck";
 };
 
-// Recent is a line of runs, oldest to newest, a station each.
+// Recent is a strip of runs, oldest to newest, each as tall as it took.
 export function Recent({ runs, label, pipelines }: { runs: Run[]; label: string; pipelines?: Pipelines }) {
   const recent = [...runs.slice(0, RECENT)].reverse();
+  const longest = Math.max(...recent.map((h) => took(h.createdAt, h.finishedAt) ?? 0), 1);
   return (
     <span className="recent" aria-label={label}>
       {recent.map((h) => (
@@ -154,7 +155,7 @@ export function Recent({ runs, label, pipelines }: { runs: Run[]; label: string;
           label={`${pipelines ? pipelines.title(h.name) + ": " : ""}${h.status}, started ${ago(h.createdAt)}`}
           onClick={(e) => e.stopPropagation()}
         >
-          <span />
+          <span style={{ height: `${Math.max(((took(h.createdAt, h.finishedAt) ?? 0) / longest) * 100, 18)}%` }} />
         </Link>
       ))}
     </span>
