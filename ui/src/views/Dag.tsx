@@ -117,6 +117,8 @@ function groupStatus(steps: Step[]): string {
 // pipeline's Steps tab); otherwise it is as tall as it needs, up to a limit.
 // note: a line about what the graph shows, in its corner.
 // dbt: the nodes (by name) that are a dbt project's, marked with its logo.
+// states: each node's state by its first step's seq, in place of its
+// steps' (a lineage's data versions: committed, invalid, expired).
 export function Dag({
   steps,
   now,
@@ -127,6 +129,7 @@ export function Dag({
   fill = false,
   note,
   dbt,
+  states,
 }: {
   steps: Step[];
   now: number;
@@ -137,10 +140,11 @@ export function Dag({
   fill?: boolean;
   note?: ReactNode;
   dbt?: Set<string>;
+  states?: Map<number, string>;
 }) {
   const { nodes, edges } = layout(steps);
   const child = (n: Node) => (n.steps.every((l) => l.seq < 0) ? runs?.get(n.name) : undefined);
-  const status = new Map(nodes.map((n) => [n.key, child(n)?.status ?? (plain ? "plain" : groupStatus(n.steps))]));
+  const status = new Map(nodes.map((n) => [n.key, states?.get(n.steps[0].seq) ?? child(n)?.status ?? (plain ? "plain" : groupStatus(n.steps))]));
   const cols = Math.max(...nodes.map((n) => n.col)) + 1;
   const rows = Math.max(...nodes.map((n) => n.row)) + 1;
   const width = cols * W + (cols - 1) * GX;
@@ -247,7 +251,8 @@ export function Dag({
 
 // layer orders lines for drawing: those to steps that didn't run first,
 // then failed, then running, and those that carried data last, on top.
-const layer = (st?: string) => (st === "plain" ? 0 : st === "failed" || st === "cancelled" ? 1 : st === "completed" || st === "reused" ? 3 : 2);
+const layer = (st?: string) =>
+  st === "plain" || st === "expired" ? 0 : st === "failed" || st === "cancelled" || st === "invalid" ? 1 : st === "completed" || st === "reused" || st === "committed" ? 3 : 2;
 
 // track is a line from one station to another: straight along a row, or
 // along the first's row to the gap before the second's column (bx), down

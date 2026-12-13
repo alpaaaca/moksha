@@ -119,16 +119,16 @@ function Sidebar({ route, onSearch }: { route: Route; onSearch: () => void }) {
               <Icon name="group" size={14} />
               <span>{groupLabel(group)}</span>
             </span>
-            <Link to={{ name: "runs", group }} className={cls(at === "runs")}>
+            <Link to={{ name: "runs", group }} className={`nav-stop nav-stop-first ${cls(at === "runs")}`}>
               <Icon name="pipelines" size={15} />
               Pipelines
             </Link>
-            <Link to={{ name: "signals", group }} className={cls(at === "signals")}>
+            <Link to={{ name: "signals", group }} className={`nav-stop ${cls(at === "signals")}`}>
               <Icon name="signals" size={15} />
               Signals
               <SignalsCount group={group} pipelines={pipelines} />
             </Link>
-            <Link to={{ name: "loops", group }} className={cls(at === "loops")}>
+            <Link to={{ name: "loops", group }} className={`nav-stop nav-stop-last ${cls(at === "loops")}`}>
               <Icon name="loops" size={15} />
               Loops
               {loops.length > 0 && <LoopsCount names={loops} />}

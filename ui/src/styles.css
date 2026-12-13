@@ -76,10 +76,10 @@ body { margin: 0; }
 .sidenav a.active svg { color: var(--accent); }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 0 8px; font-size: 11.5px; color: var(--faint); }
 .health { display: inline-flex; align-items: center; gap: 7px; color: var(--dim); }
-.health .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--faint); }
-.health.up .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.health .dot { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--faint); }
+.health.up .dot { border-color: var(--ok); background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
 .health.down { color: var(--bad); }
-.health.down .dot { background: var(--bad); }
+.health.down .dot { border-color: var(--bad); background: var(--bad); }
 main { min-width: 0; box-sizing: border-box; max-width: 1240px; padding: 22px 36px 64px; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
@@ -94,12 +94,12 @@ main { min-width: 0; box-sizing: border-box; max-width: 1240px; padding: 22px 36
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 h1 { margin: 0; font: 650 26px/1.2 var(--display); letter-spacing: -0.035em; }
-/* Section heads: a small mono label, then a rule to the edge. */
+/* Section heads: a station, a small mono label, then the line on to the edge. */
 h2 {
   display: flex; align-items: center; gap: 8px; margin: 34px 0 12px;
   font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: lowercase; color: var(--dim);
 }
-h2::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
+h2::before { content: ""; flex: none; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); }
 h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .toolbar h2::after { display: none; }
 .mono, code, pre, kbd { font-family: var(--mono); font-size: 0.92em; }
@@ -144,24 +144,32 @@ button.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 4
 .hint:hover, .hint:focus { color: var(--fg); border-color: var(--dim); outline: none; }
 
 /* Status: a dot and its word. */
-.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap; }
-.status .dot { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--faint); }
-.status-completed .dot, .status-committed .dot { background: var(--ok); }
-.status-failed, .status-invalid, .status-stuck { color: var(--bad); }
-.status-failed .dot, .status-invalid .dot, .status-stuck .dot { background: var(--bad); }
-.status-cancelled .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bad); }
-.status-retry_wait .dot, .status-retrying .dot { background: var(--warn); }
-.status-running, .status-dispatched, .status-committing { color: var(--run); }
-.status-running .dot, .status-dispatched .dot, .status-committing .dot { background: var(--run); animation: pulse 1.6s ease-out infinite; }
-.status-waiting .dot, .status-scheduled .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--run); }
-.status-reused .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ok); }
-.status-continued .dot { background: var(--dim); }
+/* A status is a station, as on the steps graph: filled when it happened,
+   a ring when it is to come or was reused, pulsing while it runs. */
+.status { --tone: var(--faint); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.status .dot, .station {
+  flex: none; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid var(--tone); background: transparent;
+}
+.status-completed, .status-committed, .status-fresh { --tone: var(--ok); }
+.status-completed .dot, .status-committed .dot, .status-fresh .dot { background: var(--tone); }
+.status-failed, .status-invalid, .status-stuck { --tone: var(--bad); color: var(--bad); }
+.status-failed .dot, .status-invalid .dot, .status-stuck .dot { background: var(--tone); }
+.status-cancelled { --tone: var(--bad); }
+.status-retry_wait, .status-retrying, .status-stale { --tone: var(--warn); }
+.status-stale { color: var(--warn); }
+.status-stale .dot, .status-retrying .dot { background: var(--tone); }
+.status-running, .status-dispatched, .status-committing { --tone: var(--run); color: var(--run); }
+.status-running .dot, .status-dispatched .dot, .status-committing .dot { background: var(--tone); animation: pulse 1.6s ease-out infinite; }
+.status-waiting, .status-scheduled, .status-pending { --tone: var(--run); }
+.status-reused { --tone: color-mix(in srgb, var(--ok) 55%, var(--dim)); }
+.status-continued { --tone: var(--dim); }
+.status-continued .dot { border-style: dotted; }
+.status-empty .dot, .status-expired .dot { border-style: dotted; }
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--run) 55%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 55%, transparent); }
   100% { box-shadow: 0 0 0 6px transparent; }
 }
-
-/* Values: inputs and results as name/value chips. */
 .values { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .value { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); font: 11.5px var(--mono); white-space: nowrap; }
 .value .dim { margin-right: 2px; }
@@ -196,20 +204,32 @@ section > table, .lede + table { margin-top: 18px; }
 /* The pipelines list. */
 .pipelines td { vertical-align: middle; }
 .pipelines td:first-child a { color: var(--fg); font-weight: 600; }
-.recent { display: inline-flex; align-items: flex-end; gap: 2px; height: 26px; }
-.recent-run { display: flex; align-items: flex-end; width: 7px; height: 100%; }
-.recent-run span { display: block; width: 100%; border-radius: 2px; background: var(--faint); }
-.recent-run:hover span { filter: brightness(1.3); outline: 1px solid var(--fg); }
-.run-completed span { background: color-mix(in srgb, var(--ok) 80%, transparent); }
-.run-failed span, .run-stuck span { background: var(--bad); }
-.run-running span { background: var(--run); }
-.run-cancelled span, .run-continued span { background: var(--faint); }
+/* Recent runs: stations on a line, oldest to newest. */
+.recent { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 26px; }
+.recent { padding: 0 6px; }
+.recent::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--faint); opacity: 0.6; }
+.recent-run { --tone: var(--faint); position: relative; display: grid; place-items: center; width: 11px; height: 11px; }
+.recent-run span { box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--tone); background: var(--panel); }
+.recent-run:hover span { transform: scale(1.35); }
+.run-completed { --tone: var(--ok); }
+.run-completed span, .run-failed span, .run-stuck span, .run-running span { background: var(--tone); }
+.run-failed, .run-stuck { --tone: var(--bad); }
+.run-running { --tone: var(--run); }
+.run-running span { animation: pulse 1.6s ease-out infinite; }
+.run-cancelled { --tone: var(--bad); }
+.run-continued span { border-style: dotted; }
 
-/* A page's tabs: a segmented control. */
-nav.tabs { display: flex; gap: 22px; margin: 24px 0 6px; border-bottom: 1px solid var(--line-strong); }
-nav.tabs a.tab { margin-bottom: -1px; padding: 6px 0 8px; border-bottom: 2px solid transparent; color: var(--dim); font-weight: 500; text-decoration: none; }
-nav.tabs a.tab:hover { color: var(--fg); border-bottom-color: var(--line-strong); }
-nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
+/* A page's tabs: stops on a line; the open one has its station on it. */
+nav.tabs { display: flex; gap: 24px; margin: 24px 0 6px; border-bottom: 2px solid var(--line); }
+nav.tabs a.tab { position: relative; padding: 6px 0 10px; color: var(--dim); font-weight: 500; text-decoration: none; }
+nav.tabs a.tab::after {
+  content: ""; position: absolute; left: 50%; bottom: -6px; box-sizing: border-box; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  border: 2px solid var(--line-strong); background: var(--bg); opacity: 0; transition: opacity 0.15s;
+}
+nav.tabs a.tab:hover { color: var(--fg); }
+nav.tabs a.tab:hover::after { opacity: 1; }
+nav.tabs a.tab.active { color: var(--fg); font-weight: 600; }
+nav.tabs a.tab.active::after { opacity: 1; border-color: var(--accent); background: var(--accent); }
 [role="tabpanel"] > h2:first-child, [role="tabpanel"] > .toolbar:first-child { margin-top: 18px; }
 
 /* A run: its output, steps, logs and history. */
@@ -238,21 +258,34 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
   border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
 }
 .durability > svg { color: var(--ok); }
-.durability-bar { display: inline-flex; gap: 2px; }
-.durability-bar i { width: 14px; height: 6px; border-radius: 2px; background: var(--line-strong); }
-.durability-bar i.saved { background: var(--ok); }
-.durability-bar i.running { background: var(--run); animation: blink 1.4s ease-in-out infinite; }
+.durability-bar { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.durability-bar { padding: 0 5px; }
+.durability-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--faint); opacity: 0.6; }
+.durability-bar i { --tone: var(--faint); position: relative; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--tone); background: var(--panel); }
+.durability-bar i.saved { --tone: var(--ok); background: var(--ok); }
+.durability-bar i.running { --tone: var(--run); background: var(--run); animation: pulse 1.6s ease-out infinite; }
+.durability-bar i.failed { --tone: var(--bad); }
 @keyframes blink { 50% { opacity: 0.35; } }
 .steps td:first-child strong { font-family: var(--mono); font-weight: 600; }
 .timeline-head { width: 20%; }
 .steps td:nth-child(6) { min-width: 200px; }
-.track { position: relative; height: 8px; border-radius: 8px; background: var(--hover); }
-.bar { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: var(--run); }
-.bar-completed { background: var(--ok); }
-.bar-failed, .bar-cancelled { background: var(--bad); }
-.bar-retrying { background: var(--warn); }
-.bar-waiting { background: var(--line-strong); }
-.bar-reused { background: var(--faint); }
+/* A step on the run's timeline: the run a thin line, the step's span a
+   thick one, its station where it ended (or where it is now). */
+.track { position: relative; height: 12px; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 2px; background: var(--line); }
+.bar { --tone: var(--run); position: absolute; top: 4px; height: 4px; min-width: 4px; border-radius: 4px; background: var(--tone); }
+.bar::after {
+  content: ""; position: absolute; right: -5px; top: -3px; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--tone); background: var(--tone);
+}
+.bar-completed { --tone: var(--ok); }
+.bar-failed, .bar-cancelled { --tone: var(--bad); }
+.bar-retrying { --tone: var(--warn); }
+.bar-waiting { --tone: var(--line-strong); }
+.bar-waiting::after { background: var(--panel); }
+.bar-reused { --tone: color-mix(in srgb, var(--ok) 45%, var(--dim)); }
+.bar-reused::after { background: var(--panel); }
+.bar-running::after, .bar-dispatched::after { animation: pulse 1.6s ease-out infinite; }
 
 /* Logs: a terminal, dark in both themes. */
 .logs { margin-top: 8px; }
@@ -272,18 +305,24 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 /* History: one sentence per event, in order. */
 .story { margin-top: 8px; }
 .story .toolbar { margin-top: 30px; }
-.history-lines { margin: 0 0 0 4px; padding: 0; list-style: none; border-left: 1px solid var(--line-strong); }
-.history-line { position: relative; display: flex; gap: 14px; padding: 4px 0 4px 18px; font-size: 13px; }
+.history-lines { margin: 0 0 0 5px; padding: 0; list-style: none; border-left: 2px solid var(--line-strong); }
+.history-line { --tone: var(--faint); position: relative; display: flex; gap: 14px; padding: 5px 0 5px 20px; font-size: 13px; }
 .history-line::before {
-  content: ""; position: absolute; left: -4px; top: 11px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg);
-  background: var(--faint); box-shadow: 0 0 0 3px var(--bg);
+  content: ""; position: absolute; left: -7px; top: 10px; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%;
+  border: 2.5px solid var(--tone); background: var(--bg);
 }
 .history-line > .mono:first-child { flex: none; padding-top: 1px; font-size: 11.5px; }
 .history-line > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.history-line.kind-started::before, .history-line.kind-finished::before { background: var(--accent); }
+/* The run's start and end are its termini: larger, in the accent. */
+.history-line.kind-started, .history-line.kind-finished { --tone: var(--accent); }
+.history-line.kind-started::before, .history-line.kind-finished::before { left: -9px; top: 8px; width: 16px; height: 16px; border-width: 3px; }
+.history-line.kind-finished::before { background: var(--accent); }
+.history-line.kind-step { --tone: var(--ok); }
 .history-line.kind-step::before { background: var(--ok); }
-.history-line.kind-reused::before { background: var(--bg); box-shadow: 0 0 0 3px var(--bg), inset 0 0 0 1.5px var(--ok); }
+.history-line.kind-reused { --tone: color-mix(in srgb, var(--ok) 55%, var(--dim)); }
+.history-line.kind-problem, .history-line.kind-stuck { --tone: var(--bad); }
 .history-line.kind-problem::before, .history-line.kind-stuck::before { background: var(--bad); }
+.history-line.kind-engine::before { left: -4px; top: 13px; width: 6px; height: 6px; border-width: 0; background: var(--line-strong); }
 .history-line.kind-engine, .history-line.kind-reused { color: var(--dim); }
 .history-line.kind-problem, .history-line.kind-stuck { color: var(--bad); }
 .history-line.kind-started, .history-line.kind-finished { font-weight: 600; }
@@ -313,13 +352,13 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .dag { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .dag > svg { position: absolute; inset: 0; overflow: visible; }
 .dag-edge { fill: none; stroke: var(--dag-line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.edge-plain { stroke-width: 2; stroke-dasharray: 1 6; stroke: var(--faint); }
-.edge-completed { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
+.edge-plain, .edge-expired, .edge-pending { stroke-width: 2; stroke-dasharray: 1 6; stroke: var(--faint); }
+.edge-completed, .edge-committed { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
 .edge-reused { stroke: color-mix(in srgb, var(--ok) 32%, transparent); }
 .edge-running, .edge-waiting { stroke: var(--run); stroke-dasharray: 8 6; }
 .edge-running { animation: dag-flow 0.9s linear infinite; }
 .edge-retrying { stroke: var(--warn); }
-.edge-failed, .edge-cancelled { stroke: color-mix(in srgb, var(--bad) 70%, transparent); }
+.edge-failed, .edge-cancelled, .edge-invalid { stroke: color-mix(in srgb, var(--bad) 70%, transparent); }
 @keyframes dag-flow { to { stroke-dashoffset: -14; } }
 .dag-node {
   --tone: var(--faint);
@@ -346,15 +385,16 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .dag-saved { display: inline-grid; place-items: center; color: var(--ok); }
 .dag-saved.partial { color: var(--faint); }
 .dag-count { font: 600 11px var(--mono); color: var(--dim); }
-.node-completed { --tone: var(--ok); }
-.node-completed .dag-badge { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--panel); }
-.node-failed, .node-cancelled { --tone: var(--bad); }
-.node-failed .dag-badge { background: var(--bad); }
+.node-completed, .node-committed { --tone: var(--ok); }
+.node-completed .dag-badge, .node-committed .dag-badge { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--panel); }
+.node-failed, .node-cancelled, .node-invalid { --tone: var(--bad); }
+.node-failed .dag-badge, .node-invalid .dag-badge { background: var(--bad); }
 .node-running, .node-waiting { --tone: var(--run); }
 .node-retrying { --tone: var(--warn); }
 .node-reused { --tone: color-mix(in srgb, var(--ok) 55%, var(--dim)); }
 .node-reused .dag-name { color: var(--dim); }
-.node-plain .dag-name { color: var(--dim); font-weight: 500; }
+.node-plain .dag-name, .node-expired .dag-name { color: var(--dim); font-weight: 500; }
+.node-expired .dag-badge { border-style: dotted; }
 .node-running .dag-badge { animation: dag-pulse 1.8s ease-out infinite; }
 @keyframes dag-pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 45%, transparent); }
@@ -384,7 +424,7 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .palette-foot kbd { margin-right: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge-running path, .node-running .dag-badge, .spin, .status .dot, .durability-bar i { animation: none !important; }
+  .edge-running, .node-running .dag-badge, .spin, .status .dot, .durability-bar i, .recent-run span, .bar::after { animation: none !important; }
   .dag-node { transition: none; }
 }
 
@@ -453,6 +493,19 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
   font-weight: 650; color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent); box-shadow: inset 0 0 0 1px var(--line);
 }
 .nav-project svg { flex: none; color: var(--accent); }
+/* A group's three places: stops on one line, the open one's station filled. */
+.sidenav a.nav-stop { position: relative; padding-left: 26px; }
+.sidenav a.nav-stop::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: var(--line-strong); }
+.sidenav a.nav-stop-first::before { top: 50%; }
+.sidenav a.nav-stop-last::before { bottom: 50%; }
+.sidenav a.nav-stop::after {
+  content: ""; position: absolute; left: 8px; top: 50%; box-sizing: border-box; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  border: 2px solid var(--line-strong); background: var(--bg);
+}
+.sidenav a.nav-stop.active { background: none; box-shadow: none; }
+.sidenav a.nav-stop.active::after { border-color: var(--accent); background: var(--accent); }
+.sidenav a.nav-stop:hover { background: none; }
+.sidenav a.nav-stop:hover::after { border-color: var(--dim); }
 .nav-project span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .group-tag {
   display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 6px;
@@ -472,7 +525,7 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
   background: color-mix(in srgb, var(--tone) 10%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
 }
 .attention-chip:hover { text-decoration: none; background: color-mix(in srgb, var(--tone) 16%, var(--panel)); }
-.attention-chip .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--tone); }
+.attention-chip .dot { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--tone); background: var(--tone); }
 .attention-chip svg { color: var(--tone); transition: transform 0.15s; }
 .attention-chip:hover svg { transform: translateX(2px); }
 
@@ -485,8 +538,12 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 }
 /* Its edge says how it is: a rail in the project's tone. */
 .project-card::before {
-  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone);
+  content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--tone);
 }
+/* The card's own default tone mustn't win over how the group is. */
+.project-card.tone-bad { --tone: var(--bad); }
+.project-card.tone-warn { --tone: var(--warn); }
+.project-card.tone-run { --tone: var(--run); }
 .project-card.tone-quiet::before { background: var(--line-strong); }
 .project-card:hover { border-color: var(--line-strong); background: var(--raised); }
 .project-card.tone-bad { border-color: color-mix(in srgb, var(--bad) 30%, var(--line)); }
@@ -502,7 +559,8 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 .project-where { display: inline-block; max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
 .project-state { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--tone); }
 .project-card.tone-quiet .project-state { color: var(--dim); }
-.project-state .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--tone); }
+.project-state .dot { --tone-fill: var(--tone); box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--tone); background: var(--tone); }
+.project-card.tone-quiet .project-state .dot { background: transparent; }
 .project-card.busy .project-state .dot { animation: pulse 1.6s ease-out infinite; }
 .project-pulse { display: flex; align-items: flex-end; gap: 12px; min-height: 26px; }
 .project-pulse > .dim { margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -510,12 +568,12 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 /* The doors: three ways into the project's work, joined by a line that
    flows while something in it runs. */
 .doors { display: grid; grid-template-columns: 1fr 18px 1fr 18px 1fr; align-items: stretch; }
-.door-link { align-self: center; height: 2px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px); }
+.door-link { align-self: center; height: 3px; border-radius: 3px; background: var(--line-strong); }
 .project-card.busy .door-link {
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--run) 70%, transparent) 0 4px, transparent 4px 8px) 0 0 / 16px 2px;
+  background: repeating-linear-gradient(90deg, var(--run) 0 8px, transparent 8px 14px) 0 0 / 14px 3px;
   animation: door-flow 0.8s linear infinite;
 }
-@keyframes door-flow { to { background-position: 16px 0; } }
+@keyframes door-flow { to { background-position: 14px 0; } }
 .door {
   --tone: var(--faint);
   display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 8px; color: var(--fg);
@@ -528,6 +586,9 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 .door-head svg:last-child { margin-left: auto; color: var(--accent); opacity: 0; transform: translateX(-4px); transition: opacity 0.15s, transform 0.15s; }
 .door:hover .door-head svg:last-child, .door:focus-visible .door-head svg:last-child { opacity: 1; transform: none; }
 .door-count { font: 600 22px/1.25 var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.door.tone-bad { --tone: var(--bad); }
+.door.tone-warn { --tone: var(--warn); }
+.door.tone-run { --tone: var(--run); }
 .door.tone-bad .door-count, .door.tone-warn .door-count, .door.tone-run .door-count { color: var(--tone); }
 .door-sub { overflow: hidden; font-size: 12px; color: var(--dim); white-space: nowrap; text-overflow: ellipsis; }
 .door.tone-bad .door-sub, .door.tone-warn .door-sub { color: var(--tone); }
@@ -568,17 +629,12 @@ p.loop-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; ma
 @media (prefers-reduced-motion: reduce) { .hour-bar { transition: none; } }
 
 /* The Data pages: datasets and their state. */
-.status-fresh .dot { background: var(--ok); }
-.status-stale { color: var(--warn); }
-.status-stale .dot { background: var(--warn); }
-.status-empty .dot, .status-expired .dot, .status-pending .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
 .stats dd.warn { color: var(--warn); }
 .datasets td, .partitions td { vertical-align: middle; }
 .datasets td:first-child a { color: var(--fg); font-weight: 600; }
 .partitions { margin-bottom: 8px; }
 .version-detail { margin-top: 24px; }
 .version-detail h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
-.version-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; }
 .files { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .partitions .run-again { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .table-scroll { overflow-x: auto; }

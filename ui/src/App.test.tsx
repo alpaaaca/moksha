@@ -876,5 +876,11 @@ test("a dataset: its partitions, why each is out of date, and the run that refre
   expect(row).toHaveTextContent("bad orders upstream");
   expect(row).toHaveClass("selected");
   expect(await screen.findByText("part-0.parquet")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "raw.orders" })).toHaveAttribute("href", "#/data/raw.orders/01M6DVORDERS24000000000000");
+  // Lineage as a line map: what it was built from, coloured by state; a station opens that version.
+  const lineage = screen.getByRole("list", { name: "steps graph" });
+  const stops = within(lineage).getAllByRole("listitem");
+  expect(stops.map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["raw.orders", "mart.revenue"]);
+  expect(stops[1]).toHaveClass("node-invalid", "selected");
+  await userEvent.click(stops[0]);
+  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders/01M6DVORDERS24000000000000"));
 });

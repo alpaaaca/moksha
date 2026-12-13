@@ -1,15 +1,17 @@
+import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { useState, type ReactNode } from "react";
 
 import { useApi } from "../api";
 import { datasetState, partitionLabel, summary, useCatalog, useDatasetState, type DatasetState, type Health, type PartitionState } from "../catalog";
 import type { Dataset as DatasetMsg, DataVersion, Lineage } from "../gen/moksha/v1/catalog_pb";
-import { ago, duration, shortId, when } from "../format";
+import { StepSchema } from "../gen/moksha/v1/run_pb";
+import { ago, duration, ms, shortId, when } from "../format";
 import { message, usePoll } from "../hooks";
-import { Icon } from "../icons";
 import { usePipelines, type Pipelines } from "../pipelines";
 import { Link, navigate } from "../router";
 import { Crumbs } from "./Crumbs";
+import { Dag } from "./Dag";
 
 const EVERY = 10000;
 
@@ -288,10 +290,8 @@ function Version({ id, dataset }: { id: string; dataset: string }) {
         <dd className="mono small">{v.id}</dd>
       </dl>
 
-      <div className="version-cols">
-        <Lineages title="Built from" lineage={res.data.upstream} self={v.id} />
-        <Lineages title="Built from it" lineage={res.data.downstream} self={v.id} />
-      </div>
+      <h3>Lineage: built from, and built from it</h3>
+      <LineageMap self={v.id} up={res.data.upstream} down={res.data.downstream} />
 
       <h3>Files</h3>
       {m ? (
@@ -336,30 +336,36 @@ function Version({ id, dataset }: { id: string; dataset: string }) {
   );
 }
 
-// Lineages lists the other data versions of a lineage, each a link to its dataset's page.
-function Lineages({ title, lineage, self }: { title: string; lineage?: Lineage; self: string }) {
-  const others = (lineage?.dataVersions ?? []).filter((d) => d.id !== self);
+// LineageMap draws a data version's lineage as a line map: what it was
+// built from, it, and what was built from it, a station each, coloured by
+// its state; picking one opens it.
+function LineageMap({ self, up, down }: { self: string; up?: Lineage; down?: Lineage }) {
+  const versions = new Map<string, DataVersion>();
+  for (const d of [...(up?.dataVersions ?? []), ...(down?.dataVersions ?? [])]) versions.set(d.id, d);
+  const ids = [...versions.keys()].sort((a, b) => (ms(versions.get(a)!.createdAt) ?? 0) - (ms(versions.get(b)!.createdAt) ?? 0)); // inputs first
+  const seq = new Map(ids.map((id, i) => [id, i + 1]));
+  const inputs = new Map<string, Set<number>>();
+  for (const e of [...(up?.edges ?? []), ...(down?.edges ?? [])]) {
+    const from = seq.get(e.inputId);
+    if (from && seq.has(e.dataVersionId)) (inputs.get(e.dataVersionId) ?? inputs.set(e.dataVersionId, new Set()).get(e.dataVersionId)!).add(from);
+  }
+  const steps = ids.map((id) => {
+    const d = versions.get(id)!;
+    return create(StepSchema, { seq: seq.get(id)!, name: d.dataset, dataset: d.partition, after: [...(inputs.get(id) ?? [])] });
+  });
+  const states = new Map(ids.map((id) => [seq.get(id)!, versions.get(id)!.state]));
+  if (ids.length <= 1) return <p className="dim">Built from nothing in the catalog, and nothing was built from it.</p>;
   return (
-    <div>
-      <h3>{title}</h3>
-      {others.length === 0 ? (
-        <p className="dim">nothing</p>
-      ) : (
-        <ul className="versions">
-          {others.map((d: DataVersion) => (
-            <li key={d.id}>
-              <Icon name="dataset" size={14} />
-              <Link to={{ name: "dataset", dataset: d.dataset, version: d.id }} className="mono">
-                {d.dataset}
-              </Link>
-              {d.partition && <span className="mono dim">{d.partition}</span>}
-              <span className="mono dim small">{shortId(d.id)}</span>
-              {d.state !== "committed" && <span className={`status status-${d.state}`}>{d.state}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Dag
+      steps={steps}
+      now={Date.now()}
+      states={states}
+      selected={seq.get(self)}
+      onSelect={(n) => {
+        const d = versions.get(ids[n - 1])!;
+        navigate({ name: "dataset", dataset: d.dataset, version: d.id });
+      }}
+    />
   );
 }
 
