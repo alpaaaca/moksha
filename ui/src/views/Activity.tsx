@@ -17,7 +17,6 @@ export function Activity() {
         <h1>Runs</h1>
         <StatusFilter value={status} onChange={setStatus} />
       </div>
-      <p className="lede">Every pipeline's runs, newest first.</p>
       {runs.error && <p className="error">{runs.error}</p>}
       {runs.data ? <RunsTable runs={runs.data.runs} pipelines={pipelines} /> : !runs.error && <p className="dim">loading…</p>}
     </section>

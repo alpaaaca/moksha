@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate, timestampMs, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { createRouterTransport } from "@connectrpc/connect";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ApiProvider, apiFor } from "./api";
@@ -11,6 +11,7 @@ import { utcDay } from "./views/PipelineRuns";
 import { RunSchema, RunService, StepCountsSchema, StepSchema } from "./gen/moksha/v1/run_pb";
 import { LogService } from "./gen/moksha/v1/log_pb";
 import { DeployService } from "./gen/moksha/v1/deploy_pb";
+import { CatalogService, DataVersionSchema } from "./gen/moksha/v1/catalog_pb";
 
 const start = new Date(2026, 9, 24, 3, 0, 0);
 const at = (seconds: number) => timestampFromDate(new Date(start.getTime() + seconds * 1000));
@@ -22,13 +23,13 @@ function run(id: string, name: string, status: string, extra: MessageInitShape<t
 
 // Runs and loops to serve in place of the usual ones.
 // groups: each pipeline's group (none: in no group); projects: each deployed project's pipelines.
-// planned: pipelines' steps known before they run (a dbt project's).
+// planned: pipelines' steps before they run (a dbt project's, or read from code).
 type World = {
   runs: ReturnType<typeof run>[];
   loops: string[];
   groups?: Record<string, string>;
   projects?: Record<string, string[]>;
-  planned?: Record<string, { name: string; dataset?: string; after?: string[] }[]>;
+  planned?: Record<string, { name: string; dataset?: string; after?: string[]; kind?: string }[]>;
 };
 
 // A RunService in memory, recording what the UI asked.
@@ -41,7 +42,7 @@ function fakeServer(world?: World) {
     stepCounts: create(StepCountsSchema, { total: 3, completed: 2, reused: 1 }),
     steps: [
       create(StepSchema, {
-        seq: 1, name: "extract", status: "completed", attempts: 1, runReason: "no previous run", why: "it ran because it hasn't run with these inputs before",
+        seq: 1, name: "extract", status: "completed", attempts: 2, runReason: "no previous run", why: "it ran because it hasn't run with these inputs before",
         dataVersion: "01M6DATAVERSIONDATAVER0001", scheduledAt: at(0), finishedAt: at(2.5), resultJson: '{"rows": 6}', dataset: "raw.orders",
       }),
       create(StepSchema, { seq: 2, name: "build", status: "completed", attempts: 0, reused: true, why: "same inputs and same code as before, so it didn't run again", scheduledAt: at(3), finishedAt: at(3), after: [1], dataset: "mart.revenue" }),
@@ -73,7 +74,8 @@ function fakeServer(world?: World) {
   });
   const runLogs: Record<string, { seq: number; step: string; attempt: number; line: { time: Timestamp; stream: string; level?: string; text: string } }[]> = {
     [daily.id]: [
-      { seq: 1, step: "extract", attempt: 1, line: { time: at(0.1), stream: "stdout", text: "reading 6 orders" } },
+      { seq: 1, step: "extract", attempt: 1, line: { time: at(0.05), stream: "stderr", text: "ConnectionError: orders API: 503" } },
+      { seq: 1, step: "extract", attempt: 2, line: { time: at(0.1), stream: "stdout", text: "reading 6 orders" } },
       { seq: 2, step: "build", attempt: 1, line: { time: at(3.1), stream: "log", level: "WARNING", text: "one order has no region" } },
     ],
     [broken.id]: [
@@ -81,6 +83,17 @@ function fakeServer(world?: World) {
       { seq: 2, step: "build", attempt: 1, line: { time: at(1.1), stream: "stderr", text: "ValueError: no orders" } },
     ],
   };
+  // The catalog: raw.orders has a fresh partition and a stale one;
+  // mart.revenue's newest version was invalidated, an older one is left.
+  const dv = (id: string, dataset: string, partition: string, state: string, seconds: number, reason = "") =>
+    create(DataVersionSchema, { id, dataset, partition, state, reason, runId: daily.id, stepSeq: 1, createdAt: at(seconds), committedAt: at(seconds) });
+  const catalog = [
+    dv("01M6DVORDERS23000000000000", "raw.orders", "2026-10-23", "committed", 0),
+    dv("01M6DVORDERS24000000000000", "raw.orders", "2026-10-24", "committed", 10),
+    dv("01M6DV0LDREVENUE0000000000", "mart.revenue", "2026-10-24", "invalid", 1, "promote_failed"),
+    dv("01M6DVREVENUE0LD0000000000", "mart.revenue", "2026-10-24", "committed", 2),
+    dv("01M6DVREVENUENEW0000000000", "mart.revenue", "2026-10-24", "invalid", 20, "bad orders upstream"),
+  ];
   const transport = createRouterTransport(({ service }) => {
     service(RunService, {
       listRuns(req) {
@@ -110,6 +123,7 @@ function fakeServer(world?: World) {
           entries: [
             { eventSeq: 1n, time: t0, kind: "started", text: "Started by its schedule, for day=2026-10-24", eventType: "RunStarted", payloadJson: '{"name":"daily"}' },
             { eventSeq: 2n, time: t0, kind: "engine", text: "Waits for a worker to run the pipeline's code", eventType: "RunTaskQueued", payloadJson: "{}" },
+            { eventSeq: 5n, time: at(1), kind: "problem", seq: 1, step: "extract", text: "attempt 1 failed", detail: "ConnectionError: orders API: 503", eventType: "StepAttemptFailed" },
             { eventSeq: 3n, time: at(2.5), kind: "step", seq: 1, step: "extract", text: "done in 2.5 s, wrote a new version of raw.orders for 2026-10-24", eventType: "StepFinished" },
             { eventSeq: 4n, time: at(3), kind: "reused", seq: 2, step: "build", text: "reused the existing version of mart.revenue: same inputs and same code, so it didn't run again (from the run of daily for day=2026-10-23)", runId: "01M6DDDDDDDDDDDDDDDDDDDDDD", eventType: "StepReused" },
           ],
@@ -187,6 +201,43 @@ function fakeServer(world?: World) {
         };
       },
     });
+    service(CatalogService, {
+      listDatasets() {
+        return {
+          datasets: [
+            { name: "raw.orders", partitionKey: "day", createdAt: t0, keepVersions: 3 },
+            { name: "mart.revenue", partitionKey: "day", createdAt: t0, inputs: ["raw.orders"] },
+            { name: "scratch.empty", createdAt: t0 },
+          ],
+        };
+      },
+      listPartitions(req) {
+        return { partitions: catalog.filter((v) => v.dataset === req.dataset && v.state === "committed" && v.id !== "01M6DV0LDREVENUE0000000000").map((v) => ({ partition: v.partition, latest: v, dataVersions: 1 })) };
+      },
+      listDataVersions(req) {
+        return {
+          dataVersions: catalog.filter(
+            (v) => v.dataset === req.dataset && (req.partition === undefined || v.partition === req.partition) && (!req.states.length || req.states.includes(v.state)),
+          ),
+        };
+      },
+      listStale(req) {
+        const v = catalog.find((d) => d.id === "01M6DVORDERS24000000000000")!;
+        const all = [{ dataVersion: v, step: "extract", reasons: ["the step's code changed (build b-revenue)"], run: { id: daily.id, name: "daily", paramsJson: '{"day":"2026-10-24"}' } }];
+        return { stale: all.filter((s) => !req.dataset || s.dataVersion.dataset === req.dataset) };
+      },
+      getDataVersion(req) {
+        const v = catalog.find((d) => d.id === req.id);
+        const orders = catalog.find((d) => d.id === "01M6DVORDERS24000000000000")!;
+        return {
+          dataVersion: v,
+          step: "build",
+          manifest: { data: "data/default/mart.revenue/", files: [{ path: "part-0.parquet", size: 2048n, sha256: "ab" }] },
+          upstream: { dataVersions: [v!, orders], edges: [{ dataVersionId: req.id, inputId: orders.id, name: "orders" }] },
+          downstream: { dataVersions: [v!], edges: [] },
+        };
+      },
+    });
     service(LogService, {
       getLogs(req) {
         record("getLogs", req);
@@ -237,8 +288,8 @@ test("a pipeline opens on its steps; a tab each for its runs, workers and starti
   const { calls } = show("#/pipelines/daily");
   expect(await screen.findByRole("heading", { name: "Daily revenue" })).toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent("GroupsrevenueDaily revenue");
-  expect(screen.getByText(/on a schedule/)).toHaveTextContent("0 3 * * * (Europe/Berlin), daily data");
-  expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
+  // The Steps tab is the graph alone: what the pipeline is shows on the others.
+  expect(screen.queryByText(/on a schedule/)).not.toBeInTheDocument();
   const tabs = screen.getByRole("tablist", { name: "pipeline" });
   expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Runs", "Workers", "Start a run"]);
   expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent("Steps");
@@ -254,16 +305,18 @@ test("a pipeline opens on its steps; a tab each for its runs, workers and starti
 
   await userEvent.click(within(tabs).getByRole("tab", { name: "Runs" }));
   await waitFor(() => expect(window.location.hash).toBe("#/pipelines/daily/runs"));
+  expect(screen.getByText(/on a schedule/)).toHaveTextContent("0 3 * * * (Europe/Berlin), daily data");
+  expect(screen.getByText("next run").nextElementSibling).toHaveTextContent("in 5 h");
   const panel = screen.getByRole("tabpanel", { name: "Runs" });
   const runs = await within(panel).findByRole("table");
-  expect(within(runs).getByText("2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
+  expect(within(runs).getByText("day 2026-10-23").closest("tr")).toHaveTextContent("3 steps · all reused");
   await userEvent.selectOptions(screen.getByLabelText("status"), "completed");
-  await waitFor(() => expect(within(within(panel).getByRole("table")).queryByText("2026-10-24")).not.toBeInTheDocument());
+  await waitFor(() => expect(within(within(panel).getByRole("table")).queryByText("day 2026-10-24")).not.toBeInTheDocument());
   expect(calls.listRuns.at(-1)).toMatchObject({ name: "daily", statuses: ["completed"] });
   expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
 
   // A run opens.
-  await userEvent.click(within(within(panel).getByRole("table")).getByText("2026-10-23"));
+  await userEvent.click(within(within(panel).getByRole("table")).getByText("day 2026-10-23"));
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD"));
 
   // Starting a run: the inputs start as the latest run's.
@@ -342,49 +395,73 @@ test("a scheduled pipeline starts by hand with the latest interval as its inputs
 test("a run: steps on a timeline, children, events, signal and cancel", async () => {
   const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
   expect(await screen.findByRole("heading", { name: "Daily revenue" })).toBeInTheDocument();
-  expect(screen.getByText(/on its schedule/)).toBeInTheDocument();
+  expect(screen.getByText(/· schedule$/)).toBeInTheDocument();
   const graph = screen.getByRole("list", { name: "steps graph" });
   const nodes = within(graph).getAllByRole("listitem").map((n) => n.textContent);
-  expect(nodes.slice(0, 2)).toEqual(["extractcompleted2.5 sraw.orders", "buildreused0 msmart.revenue"]);
+  expect(nodes.slice(0, 2)).toEqual(["extract2.5 sretriednewraw.orders", "buildreused0 msmart.revenue"]);
   expect(within(graph).getAllByRole("listitem").map((n) => n.className)).toEqual([
     "dag-node node-completed clickable", "dag-node node-reused clickable", "dag-node node-running clickable",
   ]);
   expect(nodes[2]).toMatch(/^reportrunning/); // for as long as it has been running
-  const steps = screen.getAllByRole("table")[0];
-  const extract = within(steps).getByText("extract").closest("tr")!;
-  expect(extract).toHaveTextContent("2.5 s");
-  expect(extract).toHaveTextContent("it hasn't run with these inputs before");
-  expect(extract).toHaveTextContent("wrote a new version of raw.orders");
-  expect(extract).toHaveTextContent("rows 6");
-  const build = within(steps).getByText("build").closest("tr")!;
-  expect(within(build).getByText("reused")).toBeInTheDocument();
-  expect(build).toHaveTextContent("didn't run again");
-  expect(within(steps).getByText("report").closest("tr")).toHaveTextContent("running");
+  // Why a step ran, in a word on the graph; the sentence on hover. No table repeats the graph.
+  expect(within(graph).getByText("new")).toHaveAttribute("title", "it ran because it hasn't run with these inputs before");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
-  // Logs: all steps, each line marked with its step; a step shows its own.
-  const logs = screen.getByRole("log", { name: "log lines" });
+  expect(await screen.findByText("child")).toBeInTheDocument();
+  expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
+  // The steps are the run page's first tab; the logs and the history have their own.
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Output", "Logs", "History"]);
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Steps");
+  expect(screen.queryByRole("log", { name: "log lines" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "history" })).not.toBeInTheDocument();
+
+  // Logs: all steps, each line marked with its step.
+  await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs"));
+  let logs = await screen.findByRole("log", { name: "log lines" });
   expect(await within(logs).findByText("reading 6 orders")).toBeInTheDocument();
   expect(within(logs).getByText("one order has no region").closest(".log-line")).toHaveTextContent(/build\s*WARNING/);
-  await userEvent.click(build);
+  // A step that took more than one attempt: each line says which, and how that attempt ended.
+  expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-line")).toHaveTextContent("attempt 1 · didn't succeed, retried");
+  expect(within(logs).getByText("reading 6 orders").closest(".log-line")).toHaveTextContent("attempt 2 · succeeded");
+  expect(screen.queryByRole("list", { name: "steps graph" })).not.toBeInTheDocument();
+  // A step on the graph opens its own logs.
+  await userEvent.click(screen.getByRole("tab", { name: "Steps" }));
+  await userEvent.click(within(screen.getByRole("list", { name: "steps graph" })).getAllByRole("listitem")[1]);
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/2"));
+  logs = await screen.findByRole("log", { name: "log lines" });
   await waitFor(() => expect(within(logs).queryByText("reading 6 orders")).not.toBeInTheDocument());
   expect(calls.getLogs.at(-1)).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA", seq: 2 });
   expect(screen.getByLabelText("logs of")).toHaveValue("2");
-  expect(await screen.findByText("child")).toBeInTheDocument();
-  expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
+  // One step's logs: a heading where each of its attempts starts, the retried one dimmed.
+  await userEvent.selectOptions(screen.getByLabelText("logs of"), "1");
+  logs = await screen.findByRole("log", { name: "log lines" });
+  expect(await within(logs).findByText("attempt 1 of 2 · didn't succeed, retried")).toBeInTheDocument();
+  expect(within(logs).getByText("attempt 2 of 2 · succeeded")).toBeInTheDocument();
+  expect(within(logs).getByText("ConnectionError: orders API: 503").closest(".log-retried")).not.toBeNull();
+  expect(within(logs).getByText("reading 6 orders").closest(".log-retried")).toBeNull();
 
-  // What happened, in sentences; the engine's bookkeeping only when asked.
-  const story = await screen.findByRole("list", { name: "what happened" });
-  await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(3));
-  expect(within(story).getAllByRole("listitem")[0]).toHaveTextContent("Started by its schedule, for day=2026-10-24");
-  expect(within(story).getAllByRole("listitem")[2]).toHaveTextContent(/build reused the existing version of mart.revenue/);
+  // The history, left to right: a box for each thing that happened, what it was about underneath.
+  await userEvent.click(screen.getByRole("tab", { name: "History" }));
+  const story = await screen.findByRole("list", { name: "history" });
+  const boxes = () => [...story.children].map((b) => b.querySelector(".moment-box strong")!.textContent);
+  await waitFor(() => expect(boxes()).toEqual(["Started", "Something failed", "A step ran", "A step reused", "Now"]));
+  const [started, failed] = [...story.children];
+  expect(started).toHaveTextContent("by its schedule, for day=2026-10-24");
+  expect(failed).toHaveTextContent("extract attempt 1 failed");
+  expect(failed).toHaveTextContent("ConnectionError: orders API: 503");
+  // The time between them on the line that joins them.
+  expect(failed.querySelector(".moment-gap")).toHaveTextContent("1.0 s");
+  // A reused step: its name, the sentence on hover, the run it came from.
+  expect(within(story).getByTitle(/build reused the existing version of mart.revenue/)).toBeInTheDocument();
   expect(within(story).getByRole("link", { name: "open that run" })).toHaveAttribute("href", "#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD");
   expect(within(story).queryByText(/Waits for a worker/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByLabelText("engine details"));
-  expect(within(story).getByText(/Waits for a worker/)).toBeInTheDocument();
+  expect(await within(story).findByText(/Waits for a worker/)).toBeInTheDocument();
   expect(within(story).getByText(/RunTaskQueued/)).toBeInTheDocument();
-  await userEvent.click(within(story).getByRole("button", { name: "extract" }));
-  expect(screen.getByLabelText("logs of")).toHaveValue("1");
-  expect(screen.getByRole("note", { name: /^step: One function call/ })).toBeInTheDocument();
+  await userEvent.click(within(story).getAllByRole("button", { name: "extract" })[0]);
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/1"));
+  expect(await screen.findByLabelText("logs of")).toHaveValue("1");
   expect(screen.getByText("2026-10-24")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Resume" })).not.toBeInTheDocument();
 
@@ -397,24 +474,25 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   await waitFor(() => expect(calls.cancelRun?.[0]).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
 });
 
-test("a finished run shows its result", async () => {
-  show("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD");
-  expect(await screen.findByRole("heading", { name: /Output/ })).toBeInTheDocument();
+test("a finished run shows its result on its Output tab", async () => {
+  show("#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD/output");
+  expect(await screen.findByText("total")).toBeInTheDocument();
   expect(screen.getByText("total").nextElementSibling).toHaveTextContent("775.99");
-  expect(screen.getByText(/took 4.0 s · 3 steps · all reused/)).toBeInTheDocument();
+  expect(screen.getByText(/4.0 s · 3 steps · all reused/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
 });
 
 test("a run opened on a step shows that step's log", async () => {
-  const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/1");
+  const { calls } = show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/1"); // as links had it before the tabs
   const logs = await screen.findByRole("log", { name: "log lines" });
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Logs");
   expect(await within(logs).findByText("reading 6 orders")).toBeInTheDocument();
   expect(within(logs).queryByText("one order has no region")).not.toBeInTheDocument();
   expect(calls.getLogs[0]).toMatchObject({ seq: 1 });
 });
 
-test("a failed run opens on the failed step's log", async () => {
-  const { calls } = show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
+test("a failed run's logs open on the failed step", async () => {
+  const { calls } = show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE/logs");
   const logs = await screen.findByRole("log", { name: "log lines" });
   expect(await within(logs).findByText("ValueError: no orders")).toBeInTheDocument();
   expect(within(logs).queryByText("reading 0 orders")).not.toBeInTheDocument();
@@ -425,9 +503,10 @@ test("a failed run opens on the failed step's log", async () => {
 
 test("a step without reuse= that keeps getting the same result says it may want it", async () => {
   show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
-  const hint = await screen.findByText(/same result as 2 earlier runs with the same code and inputs/);
-  expect(hint).toHaveTextContent("it may want reuse=True");
-  expect(screen.getAllByText(/may want/)).toHaveLength(1);
+  // On the graph, a word on the step; the hint on hover.
+  const hint = await screen.findByTitle(/Same result as 2 earlier runs with the same code and inputs: it may want reuse=True/);
+  expect(hint).toHaveTextContent("same result");
+  expect(screen.getAllByTitle(/may want/)).toHaveLength(1);
 });
 
 test("a stuck run can be resumed", async () => {
@@ -480,6 +559,16 @@ test("pipeline tabs have their own URLs; the steps' is the pipeline's", () => {
   expect(parse("#/pipelines/daily/nope")).toEqual({ name: "pipeline", run: "daily" });
   expect(href({ name: "pipeline", run: "daily", tab: "steps" })).toBe("#/pipelines/daily");
   expect(href({ name: "pipeline", run: "daily", tab: "runs" })).toBe("#/pipelines/daily/runs");
+  expect(parse("#/runs/01M6X")).toEqual({ name: "run", id: "01M6X" });
+  expect(parse("#/runs/01M6X/steps")).toEqual({ name: "run", id: "01M6X" });
+  expect(parse("#/runs/01M6X/output")).toEqual({ name: "run", id: "01M6X", tab: "output" });
+  expect(parse("#/runs/01M6X/logs/2")).toEqual({ name: "run", id: "01M6X", tab: "logs", step: 2 });
+  expect(parse("#/runs/01M6X/2")).toEqual({ name: "run", id: "01M6X", tab: "logs", step: 2 });
+  expect(href({ name: "run", id: "01M6X", step: 2 })).toBe("#/runs/01M6X/logs/2");
+  expect(href({ name: "run", id: "01M6X", tab: "history" })).toBe("#/runs/01M6X/history");
+  expect(parse("#/data")).toEqual({ name: "data" });
+  expect(parse("#/data/raw.orders/01M6X")).toEqual({ name: "dataset", dataset: "raw.orders", version: "01M6X" });
+  expect(href({ name: "dataset", dataset: "raw.orders" })).toBe("#/data/raw.orders");
 });
 
 test("a dbt project's steps show before it runs", async () => {
@@ -488,9 +577,9 @@ test("a dbt project's steps show before it runs", async () => {
     loops: [],
     planned: {
       shop: [
-        { name: "shop.stg_orders", dataset: "shop.stg_orders" },
-        { name: "shop.revenue", dataset: "shop.revenue", after: ["shop.stg_orders"] },
-        { name: "shop.revenue:tests", after: ["shop.revenue"] },
+        { name: "shop.stg_orders", dataset: "shop.stg_orders", kind: "dbt" },
+        { name: "shop.revenue", dataset: "shop.revenue", after: ["shop.stg_orders"], kind: "dbt" },
+        { name: "shop.revenue:tests", after: ["shop.revenue"], kind: "dbt" },
       ],
     },
   });
@@ -500,22 +589,68 @@ test("a dbt project's steps show before it runs", async () => {
     "shop.revenueshop.revenue",
     "shop.revenue:tests",
   ]);
-  expect(within(graph).getAllByTitle("step")).toHaveLength(3); // no status: none ran
+  expect(graph.querySelectorAll(".dag-meta")).toHaveLength(0); // no status: none ran
   expect(screen.getByText("what it runs; no run yet")).toBeInTheDocument();
+  // dbt's steps wear dbt's logo in the graph; the pipeline's name doesn't.
+  expect(within(graph).getAllByTitle("a dbt model")).toHaveLength(2);
+  expect(within(graph).getByTitle("dbt tests")).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "a dbt project" })).not.toBeInTheDocument();
+
+  // It zooms: in, out, back to actual size.
+  const zoom = screen.getByRole("group", { name: "zoom" });
+  expect(zoom).toHaveTextContent("100%");
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom in" }));
+  expect(zoom).toHaveTextContent("125%");
+  expect(graph.style.transform).toContain("scale(1.25)");
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom out" }));
+  await userEvent.click(within(zoom).getByRole("button", { name: "zoom out" }));
+  expect(zoom).toHaveTextContent("80%");
+  await userEvent.click(within(zoom).getByRole("button", { name: "80%" }));
+  expect(zoom).toHaveTextContent("100%");
+});
+
+test("a run's graph has the steps still to come, and the runs of other pipelines its code starts", async () => {
+  show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE", {
+    runs: [],
+    loops: [],
+    planned: {
+      daily: [
+        { name: "extract" },
+        { name: "build", after: ["extract"] },
+        { name: "report", after: ["build"] },
+        { name: "notify", kind: "run", after: ["report"] },
+        { name: "child", kind: "run", after: ["report"] },
+      ],
+    },
+  });
+  const graph = await screen.findByRole("list", { name: "steps graph" });
+  await waitFor(() => expect(within(graph).getAllByRole("listitem")[4]).toHaveAttribute("title", "open this run"));
+  const nodes = within(graph).getAllByRole("listitem");
+  expect(nodes.map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["extract", "build", "report", "notify", "child"]);
+  // Ran steps show their logs, a child run opens; the rest didn't run.
+  expect(nodes.map((n) => n.className.includes("clickable"))).toEqual([true, true, false, false, true]);
+  expect(within(nodes[2]).getByTitle("step")).toBeInTheDocument();
+  expect(within(nodes[3]).getByTitle("a run of another pipeline")).toBeInTheDocument();
+  expect(nodes[4]).toHaveClass("node-completed"); // the run's child run of that name
+  expect(screen.getByText("plain: not in this run")).toBeInTheDocument();
+  await userEvent.click(nodes[4]);
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6CHILDCHILDCHILDCHILD01"));
 });
 
 test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or run", async () => {
   show("#/groups/revenue");
   const nav = screen.getByRole("navigation", { name: "main" });
   // In a group: a way back, the group, its three places, then what is apart from groups.
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["All groups", "Pipelines", "Signals", "Loops", "Runs", "Workers"]);
+  // A link's text without the count beside it (Data's: how much is out of date).
+  const names = () => within(nav).getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""));
+  expect(names()).toEqual(["All groups", "Pipelines", "Signals", "Loops", "Runs", "Data", "Workers"]);
   expect(nav).toHaveTextContent("revenue");
   expect(within(nav).getByRole("link", { name: "Pipelines" })).toHaveClass("active");
   expect(within(nav).getByRole("link", { name: "Signals" })).toHaveAttribute("href", "#/groups/revenue/signals");
   await userEvent.click(within(nav).getByRole("link", { name: "Runs" }));
   await waitFor(() => expect(window.location.hash).toBe("#/activity"));
-  // Apart from any group: only the groups, the runs, the workers.
-  await waitFor(() => expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Groups", "Runs", "Workers"]));
+  // Apart from any group: only the groups, the runs, the data, the workers.
+  await waitFor(() => expect(names()).toEqual(["Groups", "Runs", "Data", "Workers"]));
   expect(await screen.findByRole("heading", { name: "Runs" })).toBeInTheDocument();
   expect(await screen.findByText("hourly")).toBeInTheDocument(); // every pipeline's runs
 
@@ -538,29 +673,21 @@ test("the sidebar moves between pages; the palette (⌘K) finds a pipeline or ru
 
 test("a run says which steps are checkpointed: saved in its event log, so a restart won't run them again", async () => {
   show("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
+  // Said only while some of it isn't saved.
   const summary = await screen.findByRole("status", { name: "durability" });
-  expect(summary).toHaveTextContent("2 of 3 steps checkpointed");
-  expect(summary).toHaveTextContent("If the server or a worker stops now, these stay done and the run picks up from here; the others run again.");
-  expect([...summary.querySelectorAll(".durability-bar i")].map((i) => i.className)).toEqual(["saved", "saved", "running"]);
+  expect(summary).toHaveTextContent("2/3 saved");
 
   // On the graph: a marker on each checkpointed step.
   const graph = screen.getByRole("list", { name: "steps graph" });
   const marked = within(graph).getAllByRole("listitem").map((n) => n.querySelector(".dag-saved") !== null);
   expect(marked).toEqual([true, true, false]);
 
-  // In the steps table: when each was saved, or what a restart would do.
-  const table = screen.getAllByRole("table")[0];
-  expect(within(table).getByText("extract").closest("tr")!.querySelector(".checkpoint")).toHaveTextContent("saved");
-  expect(within(table).getByText("report").closest("tr")!.querySelector(".checkpoint")).toHaveTextContent(
-    "running: if its worker or the server stops, it runs again",
-  );
 });
 
 test("a finished run is checkpointed throughout", async () => {
   show("#/runs/01M6EEEEEEEEEEEEEEEEEEEEEE");
-  const summary = await screen.findByRole("status", { name: "durability" });
-  expect(summary).toHaveTextContent("2 of 2 steps checkpointed");
-  expect(summary).toHaveTextContent("How each step ended is saved in the run's event log.");
+  await screen.findByRole("list", { name: "steps graph" });
+  expect(screen.queryByRole("status", { name: "durability" })).not.toBeInTheDocument();
 });
 
 function threeKinds(): World {
@@ -704,4 +831,68 @@ test("pipelines that name no group have a card of their own on home", async () =
   expect(loose).toHaveTextContent("no project deployed it");
   expect(within(loose).getByRole("link", { name: /^Pipelines/ })).toHaveAttribute("href", "#/groups/~");
   expect(parse("#/runs")).toEqual({ name: "home" }); // the old start page's URL lands home
+});
+
+test("Data: every dataset, the ones that need something first, with why", async () => {
+  show("#/data");
+  expect(await screen.findByRole("heading", { name: "Data" })).toBeInTheDocument();
+  const table = await screen.findByRole("table");
+  await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(4));
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["mart.revenue", "raw.orders", "scratch.empty"]);
+  expect(rows[0]).toHaveTextContent("invalid");
+  expect(rows[1]).toHaveTextContent("stale");
+  expect(rows[1]).toHaveTextContent("stale 1/2");
+  expect(rows[2]).toHaveTextContent("empty");
+  expect(screen.getByRole("heading", { name: "Data" }).parentElement).toHaveTextContent("1 invalid · 1 stale");
+  // The sidebar says from anywhere how much is out of date.
+  const nav = screen.getByRole("navigation", { name: "main" });
+  expect(within(nav).getByRole("link", { name: /Data/ })).toHaveClass("active");
+  await waitFor(() => expect(within(nav).getByTitle("1 dataset out of date")).toHaveTextContent("1"));
+
+  await userEvent.click(within(rows[1]).getByRole("link", { name: "raw.orders" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders"));
+});
+
+test("a dataset: what it depends on and what depends on it, its partitions, why each is out of date, and the run that refreshes it", async () => {
+  const server = show("#/data/raw.orders");
+  expect(await screen.findByRole("heading", { name: "raw.orders" })).toBeInTheDocument();
+  expect(await screen.findByText("the newest 3", { exact: false })).toBeInTheDocument();
+  const table = await screen.findByRole("table");
+  await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(3));
+  const [stale, fresh] = within(table).getAllByRole("row").slice(1);
+  expect(stale).toHaveTextContent("2026-10-24");
+  expect(stale).toHaveTextContent("the step's code changed");
+  expect(within(stale).getByRole("link", { name: "the run that built it (Daily revenue)" })).toHaveAttribute("href", "#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA");
+  expect(fresh).toHaveTextContent("fresh");
+  expect(within(fresh).queryByRole("button", { name: "Run again" })).not.toBeInTheDocument();
+  // Run again: the same pipeline with the same inputs, then its page.
+  await userEvent.click(within(stale).getByRole("button", { name: "Run again" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA"));
+  expect(server.calls.startRun).toEqual([expect.objectContaining({ name: "daily", paramsJson: '{"day":"2026-10-24"}', trigger: "the web UI" })]);
+
+  cleanup();
+  show("#/data/mart.revenue/01M6DVREVENUENEW0000000000");
+  const parts = await screen.findByRole("table", { name: "partitions" });
+  await waitFor(() => expect(within(parts).getAllByRole("row")).toHaveLength(2));
+  const row = within(parts).getAllByRole("row")[1];
+  // Invalidated after its latest: invalid, with the reason; the failed promote doesn't count.
+  expect(row).toHaveTextContent("invalid");
+  expect(row).toHaveTextContent("bad orders upstream");
+  expect(row).toHaveClass("selected");
+  // A partition doesn't open its version's details below.
+  await userEvent.click(row);
+  expect(window.location.hash).toBe("#/data/mart.revenue/01M6DVREVENUENEW0000000000");
+  expect(screen.queryByText("part-0.parquet")).not.toBeInTheDocument();
+  // The datasets it is built from and those built from it, coloured by state; a station opens that dataset.
+  const graph = screen.getByRole("list", { name: "dataset dependencies" });
+  const stops = within(graph).getAllByRole("listitem");
+  expect(stops.map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["raw.orders", "mart.revenue"]);
+  expect(stops[0]).toHaveClass("node-stale");
+  expect(stops[1]).toHaveClass("node-invalid", "selected");
+  await userEvent.click(stops[0]);
+  await waitFor(() => expect(window.location.hash).toBe("#/data/raw.orders"));
+  // From raw.orders, the same two: what is built from it.
+  const down = await screen.findByRole("list", { name: "dataset dependencies" });
+  expect(within(down).getAllByRole("listitem").map((n) => n.querySelector(".dag-name")!.textContent)).toEqual(["raw.orders", "mart.revenue"]);
 });

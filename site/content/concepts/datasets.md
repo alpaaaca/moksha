@@ -122,6 +122,14 @@ a run that needs it runs its step again.
   content or the step that wrote it has new code. It prints the runs that
   bring them up to date.
 
+The web UI's **Data** page, apart from any group, shows the same: every
+dataset with its state (invalid, stale, fresh, or nothing built yet), the
+ones that need something first. A dataset's page draws what it depends
+on and what depends on it, all the way up and down, as lineage recorded
+it, each dataset coloured by its state; below, its partitions, why each
+is out of date and the run that refreshes it. `moksha data` shows one
+version, its files and its lineage.
+
 ## The catalog
 
 The server keeps every dataset, version and lineage edge in its

@@ -79,6 +79,10 @@ func (s *CatalogServer) ListDatasets(ctx context.Context, req *connect.Request[m
 	if err != nil {
 		return nil, connectError(err)
 	}
+	inputs, err := s.store.DatasetInputs(ctx, req.Msg.Tenant)
+	if err != nil {
+		return nil, connectError(err)
+	}
 	keep, err := s.store.ListRetention(ctx)
 	if err != nil {
 		return nil, connectError(err)
@@ -89,7 +93,7 @@ func (s *CatalogServer) ListDatasets(ctx context.Context, req *connect.Request[m
 	}
 	out := &mokshav1.ListDatasetsResponse{}
 	for _, d := range dss {
-		v := &mokshav1.Dataset{Tenant: d.Tenant, Name: d.Name, PartitionKey: d.PartitionKey, CreatedAt: timestamppb.New(d.CreatedAt)}
+		v := &mokshav1.Dataset{Tenant: d.Tenant, Name: d.Name, PartitionKey: d.PartitionKey, CreatedAt: timestamppb.New(d.CreatedAt), Inputs: inputs[[2]string{d.Tenant, d.Name}]}
 		if r, ok := byName[d.Name]; ok {
 			v.KeepVersions = int32(r.Versions)
 			if r.Age > 0 {

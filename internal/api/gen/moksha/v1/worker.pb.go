@@ -240,9 +240,9 @@ type PipelineInfo struct {
 	Loops bool `protobuf:"varint,4,opt,name=loops,proto3" json:"loops,omitempty"`
 	// Where the web UI's Pipelines page lists it ("shop"); empty: on its own.
 	Group string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
-	// Its steps when they are known before it runs (a dbt project's models),
-	// for the web UI to draw before any run; empty for pipelines whose code
-	// decides its steps as it runs.
+	// Its steps before it runs, for the web UI to draw: a dbt project's
+	// models, or what the SDK reads from pipeline code (the steps it calls
+	// and which results reach which). A picture, not what a run does.
 	Steps         []*PlannedStep `protobuf:"bytes,6,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -327,7 +327,11 @@ type PlannedStep struct {
 	// The dataset it writes; empty: none.
 	Dataset string `protobuf:"bytes,2,opt,name=dataset,proto3" json:"dataset,omitempty"`
 	// The steps (by name, among the pipeline's) whose data it reads.
-	After         []string `protobuf:"bytes,3,rep,name=after,proto3" json:"after,omitempty"`
+	After []string `protobuf:"bytes,3,rep,name=after,proto3" json:"after,omitempty"`
+	// Empty: a step. "run": a run of another pipeline (ctx.run), its name
+	// the pipeline's. "dbt": a dbt project's model, seed or tests (the web
+	// UI marks it with dbt's logo).
+	Kind          string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -381,6 +385,13 @@ func (x *PlannedStep) GetAfter() []string {
 		return x.After
 	}
 	return nil
+}
+
+func (x *PlannedStep) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
 }
 
 // DatasetRetention keeps, per partition, the latest data version and those among
@@ -2862,11 +2873,12 @@ const file_moksha_v1_worker_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05loops\x18\x04 \x01(\bR\x05loops\x12\x14\n" +
 	"\x05group\x18\x05 \x01(\tR\x05group\x12,\n" +
-	"\x05steps\x18\x06 \x03(\v2\x16.moksha.v1.PlannedStepR\x05steps\"Q\n" +
+	"\x05steps\x18\x06 \x03(\v2\x16.moksha.v1.PlannedStepR\x05steps\"e\n" +
 	"\vPlannedStep\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\adataset\x18\x02 \x01(\tR\adataset\x12\x14\n" +
-	"\x05after\x18\x03 \x03(\tR\x05after\"\x81\x01\n" +
+	"\x05after\x18\x03 \x03(\tR\x05after\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\"\x81\x01\n" +
 	"\x10DatasetRetention\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
 	"\rkeep_versions\x18\x02 \x01(\x05R\fkeepVersions\x124\n" +

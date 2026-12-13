@@ -69,7 +69,7 @@ func buildRequest(m *mokshav1.RegisterBuildRequest) core.BuildRequest {
 		}
 		info := state.RunInfo{Title: i.Title, Description: i.Description, Loops: i.Loops, Group: i.Group}
 		for _, s := range i.Steps {
-			info.Steps = append(info.Steps, state.PlannedStep{Name: s.Name, Dataset: s.Dataset, After: s.After})
+			info.Steps = append(info.Steps, state.PlannedStep{Name: s.Name, Dataset: s.Dataset, After: s.After, Kind: s.Kind})
 		}
 		b.Info[i.Pipeline] = info
 	}

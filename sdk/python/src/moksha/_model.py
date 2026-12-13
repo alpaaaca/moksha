@@ -237,11 +237,17 @@ class PipelineDef:
 
         return _codeversion.loops(self.fn)
 
+    @functools.cached_property
+    def _planned(self) -> list[dict]:
+        from . import _plan
+
+        return _plan.plan(self.fn)
+
     def planned(self) -> list[dict]:
-        """Its steps when they are known before it runs, for the web UI:
-        [{"name", "dataset", "after": [names]}]. None known for pipeline
-        code, which decides its steps as it runs."""
-        return []
+        """Its steps before it runs, for the web UI: [{"name", "dataset",
+        "after": [names], "kind"}], read from its code (_plan); kind "run"
+        is another pipeline's run, "dbt" a dbt project's model or tests."""
+        return self._planned
 
 
 @dataclass

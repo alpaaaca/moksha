@@ -216,6 +216,13 @@ func TestListDataVersionsAndDatasets(t *testing.T) {
 		names = append(names, d.Name)
 	}
 	assert.Equal(t, []string{"mid", "out", "raw"}, names)
+
+	in, err := s.DatasetInputs(ctx, "t")
+	require.NoError(t, err)
+	assert.Equal(t, map[[2]string][]string{{"t", "mid"}: {"raw"}, {"t", "out"}: {"mid"}}, in)
+	in, err = s.DatasetInputs(ctx, "other")
+	require.NoError(t, err)
+	assert.Empty(t, in)
 }
 
 func TestCatalogForeignKeys(t *testing.T) {

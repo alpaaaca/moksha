@@ -103,6 +103,9 @@ message Dataset {
   // newest keep_versions or younger than keep_for.
   int32 keep_versions = 5;
   google.protobuf.Duration keep_for = 6;
+  // The other datasets its data versions were built from, by name: what
+  // it depends on, as lineage recorded it.
+  repeated string inputs = 7;
 }
 
 message DataVersion {

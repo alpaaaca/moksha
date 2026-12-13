@@ -1176,9 +1176,8 @@ type Pipeline struct {
 	// Its group ("shop"), as the newest build that defines it says: the
 	// Pipelines page lists pipelines of one group under it. Empty: none.
 	Group string `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
-	// Its steps when they are known before it runs (a dbt project's models),
-	// as the newest build that defines it says; empty for pipelines whose
-	// code decides its steps as it runs.
+	// Its steps before it runs (a dbt project's models, or read from its
+	// code), as the newest build that defines it says; empty if unknown.
 	Steps         []*PlannedStep `protobuf:"bytes,6,rep,name=steps,proto3" json:"steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

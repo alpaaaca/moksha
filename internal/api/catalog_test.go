@@ -35,6 +35,13 @@ func TestCatalogService(t *testing.T) {
 		names = append(names, d.Name)
 	}
 	assert.ElementsMatch(t, []string{"raw.orders", "mart.revenue"}, names)
+	for _, d := range dss.Msg.Datasets {
+		if d.Name == "mart.revenue" {
+			assert.Equal(t, []string{"raw.orders"}, d.Inputs, "what its versions were built from")
+		} else {
+			assert.Empty(t, d.Inputs)
+		}
+	}
 
 	parts, err := c.ListPartitions(ctx, connect.NewRequest(&mokshav1.ListPartitionsRequest{Dataset: "mart.revenue"}))
 	require.NoError(t, err)

@@ -58,9 +58,8 @@ type RunInfo struct {
 	Description string `json:"description,omitempty"`
 	Loops       bool   `json:"loops,omitempty"` // it can continue as new
 	Group       string `json:"group,omitempty"` // where the Pipelines page lists it
-	// Steps are its steps when they are known before it runs (a dbt
-	// project's models), for the web UI to draw; none for most pipelines,
-	// whose code decides its steps as it runs.
+	// Steps are its steps before it runs, for the web UI to draw: a dbt
+	// project's models, or what the SDK reads from pipeline code.
 	Steps []PlannedStep `json:"steps,omitempty"`
 }
 
@@ -71,10 +70,12 @@ func (i RunInfo) IsZero() bool {
 
 // PlannedStep is a step a pipeline runs, known before it runs: its name,
 // the dataset it writes ("" for none) and the steps whose data it reads.
+// Kind "run" is a run of another pipeline (ctx.run), named as it.
 type PlannedStep struct {
 	Name    string   `json:"name"`
 	Dataset string   `json:"dataset,omitempty"`
 	After   []string `json:"after,omitempty"`
+	Kind    string   `json:"kind,omitempty"`
 }
 
 // pipelinesSQL is every pipeline as the newest build that defines it has

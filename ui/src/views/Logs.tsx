@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useApi } from "../api";
 import type { Step } from "../gen/moksha/v1/run_pb";
 import type { RunLogLine } from "../gen/moksha/v1/log_pb";
-import { clock } from "../format";
+import { clock, stepStatus } from "../format";
 import { POLL_MS, usePoll } from "../hooks";
 
 // Logs shows what a run's steps printed and logged: all of them, lines
@@ -35,6 +35,7 @@ export function Logs({
   }, [lines.length]);
 
   const many = (name: string) => steps.filter((l) => l.name === name).length > 1;
+  const bySeq = new Map(steps.map((l) => [l.seq, l]));
 
   return (
     <div className="logs">
@@ -66,15 +67,38 @@ export function Logs({
         {logs.data && lines.length === 0 && (
           <div className="dim">{seq ? "this step printed nothing" : "the steps printed nothing"}{open ? " yet" : ""}</div>
         )}
-        {lines.map((l, i) => (
-          <LogRow key={i} line={l} step={seq ? "" : many(l.step) ? `${l.step} #${l.seq}` : l.step} />
-        ))}
+        {lines.map((l, i) => {
+          const step = bySeq.get(l.seq);
+          const a = attempt(step, l.attempt);
+          // One step's logs: a heading where each of its attempts starts, if it took more than one.
+          const head = seq !== 0 && a.of > 1 && (i === 0 || lines[i - 1].attempt !== l.attempt);
+          return (
+            <div key={i} className={a.retried ? "log-retried" : undefined}>
+              {head && (
+                <div className={`log-attempt${a.retried ? "" : " last"}`}>
+                  attempt {l.attempt} of {a.of} · {a.word}
+                </div>
+              )}
+              <LogRow line={l} step={seq ? "" : many(l.step) ? `${l.step} #${l.seq}` : l.step} tag={seq === 0 && a.of > 1 ? `attempt ${l.attempt} · ${a.word}` : ""} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function LogRow({ line: l, step }: { line: RunLogLine; step: string }) {
+// attempt says how one of a step's attempts ended. A step only tries again
+// when an attempt didn't succeed, so every attempt but its last was retried,
+// and the last ended as the step did (unless it is about to be retried too).
+function attempt(step: Step | undefined, n: number): { of: number; retried: boolean; word: string } {
+  const of = Math.max(step?.attempts ?? n, n);
+  const st = step ? stepStatus(step) : "";
+  const retried = n < of || st === "retrying";
+  return { of, retried, word: retried ? "didn't succeed, retried" : st === "completed" ? "succeeded" : st };
+}
+
+function LogRow({ line: l, step, tag }: { line: RunLogLine; step: string; tag: string }) {
   const level = l.line?.stream === "log" && l.line.level !== "INFO" ? l.line.level : ""; // like moksha dev: only what stands out
   const kind = l.line?.stream === "stderr" || level === "ERROR" || level === "CRITICAL" ? "bad" : level === "WARNING" ? "warn" : "";
   return (
@@ -83,7 +107,7 @@ function LogRow({ line: l, step }: { line: RunLogLine; step: string }) {
       {step && <span className="log-step">{step}</span>}
       {level && <span className="log-level">{level}</span>}
       <span className="log-text">{l.line?.text}</span>
-      {l.attempt > 1 && <span className="dim small"> (attempt {l.attempt})</span>}
+      {tag && <span className="log-tag">{tag}</span>}
     </div>
   );
 }

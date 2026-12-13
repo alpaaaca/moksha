@@ -203,9 +203,8 @@ message Pipeline {
   // Its group ("shop"), as the newest build that defines it says: the
   // Pipelines page lists pipelines of one group under it. Empty: none.
   string group = 5;
-  // Its steps when they are known before it runs (a dbt project's models),
-  // as the newest build that defines it says; empty for pipelines whose
-  // code decides its steps as it runs.
+  // Its steps before it runs (a dbt project's models, or read from its
+  // code), as the newest build that defines it says; empty if unknown.
   repeated PlannedStep steps = 6;
 }
 

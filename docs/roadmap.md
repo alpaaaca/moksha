@@ -271,8 +271,9 @@ each is one PR:
    start page has a stats strip and each pipeline's run times as bars; a
    pipeline's recent runs are a feed of the datasets each wrote and
    reused (instead of the grid of squares), with failed and running
-   steps; a run's page leads with its output and data versions, then the
-   graph, its steps, logs as a terminal and what happened as a timeline.
+   steps; a run's page has a tab each for its steps (the graph and the
+   table), its output and data versions, its logs as a terminal and its
+   history (`#/runs/<id>/<tab>`).
    `with_steps` steps now carry their dataset. A run's page says which
    steps are checkpointed (how they ended is saved in the run's event
    log, so a restart won't run them again): how many, a marker on the
@@ -281,8 +282,11 @@ each is one PR:
    happened in sentences instead of raw events ("extract_orders done in
    0.8 s, wrote a new version of raw.orders for 2026-10-28", "reused the
    existing version …: same inputs and same code"), from `GetHistory`
-   (`internal/history`); the engine's bookkeeping and the raw events only
-   with "engine details". Each step says why it ran in words (`Step.why`);
+   (`internal/history`), left to right: a box for each thing that happened
+   (one after another of a kind in one: "13 steps reused"), what it was
+   about underneath, the time between on the line joining them; the
+   engine's bookkeeping and the raw events only with
+   "engine details". Each step says why it ran in words (`Step.why`);
    the UI says pipeline, run, step, version and reused, with a hint for
    each. Scheduled pipelines start by hand with their latest interval
    (`Schedule.latest_params_json`).
@@ -389,6 +393,13 @@ each is one PR:
    sends them with its build (`PipelineInfo.steps`, `Pipeline.steps`), so
    the graph shows them all before any run, then how the latest run left
    each one.
+   ✅ **Every pipeline's graph before it runs**: the SDK reads pipeline
+   code (`_plan.py`, its syntax tree; it runs nothing) for the steps it
+   calls, the pipelines it runs (`PlannedStep.kind` "run") and which
+   results reach which, and sends that as the planned steps. The pipeline
+   page and each run's page draw it, ran steps with their status, the rest
+   plain (not yet, or not in that run). A dbt project's planned steps say
+   `kind` "dbt": the web UI's graph marks them with dbt's logo.
    ✅ **Data versions in lists, dicts and dataclasses are inputs**: passed
    to a step inside its arguments, each is an input named by its path
    (`parts/0`), so lineage and the run's graph have them and the
@@ -398,7 +409,14 @@ each is one PR:
 7. **Web UI: catalog**: datasets, partitions and data versions with stale and
    invalid marked, lineage up and down as a graph, a data version's files, and
    invalidating from the UI (with the same dry run first);
-   schedules and subscriptions. ([#79](https://github.com/alpaaaca/moksha/issues/79))
+   schedules and subscriptions. Built: a **Data** place apart from the
+   groups (`#/data`): every dataset with its state (invalid, stale, fresh,
+   empty; worst partition decides), a dataset's partitions with why and
+   the run that refreshes each, and the datasets it depends on and that
+   depend on it as a graph (from lineage: `ListDatasets` gives each
+   dataset's `inputs`); the sidebar counts what is stale. To do:
+   invalidating from the UI, a data version's own page (files, lineage),
+   branches. ([#79](https://github.com/alpaaaca/moksha/issues/79))
 
 Done when: in the revenue example, invalidating a `raw.orders` data version
 marks the downstream data versions invalid, `moksha stale` and the web UI

@@ -226,12 +226,14 @@ class Project:
         for u in self._buildable():
             n = self._nodes[u]
             after = sorted(f"{self.name}.{self._nodes[p].key}" for p in n.parents if self._nodes[p].kind != "source")
-            out.append({"name": f"{self.name}.{n.key}", "dataset": self.datasets[n.key].name, **({"after": after} if after else {})})
+            out.append({"name": f"{self.name}.{n.key}", "dataset": self.datasets[n.key].name, "kind": "dbt",
+                        **({"after": after} if after else {})})
         for u in self._buildable():
             if u in anchors:
                 after = sorted(f"{self.name}.{self._nodes[p].key}" for p in self._test_parents(u)
                                if self._nodes[p].kind != "source")
-                out.append({"name": f"{self.name}.{self._nodes[u].key}:tests", **({"after": after} if after else {})})
+                out.append({"name": f"{self.name}.{self._nodes[u].key}:tests", "kind": "dbt",
+                            **({"after": after} if after else {})})
         return out
 
     def __repr__(self) -> str:

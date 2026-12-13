@@ -25,6 +25,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
     const all: Item[] = [
       { key: "p:home", group: "Pages", label: "Groups", hint: "", icon: "group", to: { name: "home" } },
       { key: "p:activity", group: "Pages", label: "Runs", hint: "every group's", icon: "runs", to: { name: "activity" } },
+      { key: "p:data", group: "Pages", label: "Data", hint: "every dataset and its state", icon: "dataset", to: { name: "data" } },
       { key: "p:workers", group: "Pages", label: "Workers", hint: "", icon: "workers", to: { name: "workers" } },
       ...pipelines.groups.flatMap((g) => [
         { key: `gr:${g.name}`, group: "Groups", label: groupLabel(g.name), hint: "pipelines", icon: "group", to: { name: "runs" as const, group: g.name } },

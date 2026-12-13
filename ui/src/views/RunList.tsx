@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { useApi } from "../api";
 import type { Run } from "../gen/moksha/v1/run_pb";
-import { ago, duration, fromNow, ms, RUN_STATUSES, Status, steps, took, Values, when } from "../format";
+import { ago, duration, fromNow, inputsText, ms, RUN_STATUSES, Status, steps, took, valuesText, when } from "../format";
 import { message, usePoll } from "../hooks";
 import { groupLabel, usePipelines, type Pipelines } from "../pipelines";
 import { Link, navigate } from "../router";
@@ -246,8 +246,9 @@ function median(xs: number[]): number {
   return s[Math.floor(s.length / 2)];
 }
 
-// RunsTable lists runs: what went in, how far they got, how long they took
-// and what came out. With pipelines, it says which pipeline each run is of.
+// RunsTable lists runs, a line each: how it went, what came out (or why it
+// failed, or what it waits on), its steps, when and how long. With
+// pipelines, it says which pipeline each run is of instead of what went in.
 export function RunsTable({ runs, pipelines }: { runs: Run[]; pipelines?: Pipelines }) {
   if (runs.length === 0) return <p className="dim">no runs match</p>;
   const now = Date.now();
@@ -255,56 +256,68 @@ export function RunsTable({ runs, pipelines }: { runs: Run[]; pipelines?: Pipeli
     <table className="runs">
       <thead>
         <tr>
-          {pipelines && <th>pipeline</th>}
-          <th>
-            inputs <Hint word="inputs" />
-          </th>
-          <th>status</th>
+          {pipelines ? (
+            <th>pipeline</th>
+          ) : (
+            <th>
+              inputs <Hint word="inputs" />
+            </th>
+          )}
+          <th>outcome</th>
           <th>steps</th>
           <th>started</th>
-          <th>took</th>
-          <th>result</th>
+          <th className="num">took</th>
         </tr>
       </thead>
       <tbody>
         {runs.map((h) => {
           const t = took(h.createdAt, h.finishedAt, now);
+          const failed = h.status === "failed" || h.status === "stuck";
+          const out = failed ? h.message || h.reason : valuesText(h.resultJson);
           return (
             <tr key={h.id} className="clickable" onClick={() => navigate({ name: "run", id: h.id })}>
               {pipelines && (
                 <td>
+                  <Dot status={h.status} />
+                  {h.parentId && (
+                    <span className="dim" title="part of another run">
+                      ↳{" "}
+                    </span>
+                  )}
                   <Link to={{ name: "pipeline", run: h.name }} className="strong" onClick={(e) => e.stopPropagation()}>
                     {pipelines.title(h.name)}
                   </Link>
-                  {h.parentId && <div className="dim small">part of another run</div>}
                 </td>
               )}
-              <td>
-                <Values json={h.paramsJson} empty="none" />
+              {!pipelines && (
+                <td className="mono small">
+                  <Dot status={h.status} />
+                  {inputsText(h)}
+                </td>
+              )}
+              <td className={`outcome small${failed ? " error" : out ? " mono" : ""}`} title={out || undefined}>
+                {h.status === "running" ? h.waiting ? <Waiting waiting={h.waiting} short /> : <span className="run">running</span> : out || <span className="dim">{h.status === "completed" || h.status === "continued" ? "–" : h.status}</span>}
               </td>
-              <td>
-                <Status status={h.status} />
-                {h.status === "running" && h.waiting && (
-                  <div className="small">
-                    <Waiting waiting={h.waiting} short />
-                  </div>
-                )}
+              <td className="dim small">{steps(h)}</td>
+              <td className="dim small" title={when(h.createdAt)}>
+                {ago(h.createdAt, now)}
               </td>
-              <td className="dim">{steps(h)}</td>
-              <td title={when(h.createdAt)}>{ago(h.createdAt, now)}</td>
-              <td>{t === undefined ? "–" : duration(t) + (h.finishedAt ? "" : " so far")}</td>
-              <td>
-                {h.status === "failed" || h.status === "stuck" ? (
-                  <span className="error">{h.message || h.reason}</span>
-                ) : (
-                  <Values json={h.resultJson} />
-                )}
-              </td>
+              <td className="num small">{t === undefined ? "–" : duration(t) + (h.finishedAt ? "" : " so far")}</td>
             </tr>
           );
         })}
       </tbody>
     </table>
+  );
+}
+
+// Dot is a run's status as its colour alone; the word is for screen readers and on hover.
+function Dot({ status }: { status: string }) {
+  return (
+    <span className={`status status-${status} run-dot`} title={status}>
+      <span className="dot" aria-hidden="true" />
+      <span className="sr-only">{status}</span>
+    </span>
   );
 }
 
