@@ -415,11 +415,11 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(await screen.findByText("child")).toBeInTheDocument();
   expect(calls.listRuns).toContainEqual(expect.objectContaining({ parentId: "01M6AAAAAAAAAAAAAAAAAAAAAA" }));
   expect(screen.getByRole("note", { name: /^step: One function call/ })).toBeInTheDocument();
-  // The steps are the run page's first tab; the logs and what happened have their own.
-  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Output", "Logs", "What happened"]);
+  // The steps are the run page's first tab; the logs and the history have their own.
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Steps", "Output", "Logs", "History"]);
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Steps");
   expect(screen.queryByRole("log", { name: "log lines" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("list", { name: "what happened" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "history" })).not.toBeInTheDocument();
 
   // Logs: all steps, each line marked with its step.
   await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
@@ -437,9 +437,9 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   expect(calls.getLogs.at(-1)).toMatchObject({ runId: "01M6AAAAAAAAAAAAAAAAAAAAAA", seq: 2 });
   expect(screen.getByLabelText("logs of")).toHaveValue("2");
 
-  // What happened, in sentences; the engine's bookkeeping only when asked.
-  await userEvent.click(screen.getByRole("tab", { name: "What happened" }));
-  const story = await screen.findByRole("list", { name: "what happened" });
+  // The history, in sentences; the engine's bookkeeping only when asked.
+  await userEvent.click(screen.getByRole("tab", { name: "History" }));
+  const story = await screen.findByRole("list", { name: "history" });
   await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(3));
   expect(within(story).getAllByRole("listitem")[0]).toHaveTextContent("Started by its schedule, for day=2026-10-24");
   expect(within(story).getAllByRole("listitem")[2]).toHaveTextContent(/build reused the existing version of mart.revenue/);

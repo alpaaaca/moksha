@@ -272,8 +272,8 @@ each is one PR:
    pipeline's recent runs are a feed of the datasets each wrote and
    reused (instead of the grid of squares), with failed and running
    steps; a run's page has a tab each for its steps (the graph and the
-   table), its output and data versions, its logs as a terminal and what
-   happened as a timeline (`#/runs/<id>/<tab>`).
+   table), its output and data versions, its logs as a terminal and its
+   history (`#/runs/<id>/<tab>`).
    `with_steps` steps now carry their dataset. A run's page says which
    steps are checkpointed (how they ended is saved in the run's event
    log, so a restart won't run them again): how many, a marker on the

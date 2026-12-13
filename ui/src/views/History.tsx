@@ -20,7 +20,7 @@ export function History({ runId, open, onSelect }: { runId: string; open: boolea
     <div className="story">
       <div className="toolbar">
         <h2>
-          What happened <Hint word="history" />
+          History <Hint word="history" />
         </h2>
         <span className="dim small">times in UTC</span>
         <label className="dim small">
@@ -28,7 +28,7 @@ export function History({ runId, open, onSelect }: { runId: string; open: boolea
         </label>
       </div>
       {res.error && <p className="error">{res.error}</p>}
-      <ol className="history-lines" aria-label="what happened">
+      <ol className="history-lines" aria-label="history">
         {entries.map((e) => (
           <Line key={String(e.eventSeq)} e={e} engine={engine} onSelect={onSelect} />
         ))}

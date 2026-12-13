@@ -57,7 +57,7 @@ spec-kit.
 | `internal/state` | Store: event log + projections (runs, steps, timers, catalog, builds), term fencing, leader-start loader |
 | `internal/dataversion` | Storage adapter for data versions as files: manifests, content hash, idempotent promote, discard |
 | `internal/api` | Connect services over HTTP (`WorkerService`, `RunService`, `CatalogService`, `LogService`) and the data endpoint (`/v1/data/`, transfer URLs for workers); generated code in `gen/` from `proto/` |
-| `internal/history` | A run's events told in plain words (pipeline, run, step, version, reused), for the web UI's "What happened" |
+| `internal/history` | A run's events told in plain words (pipeline, run, step, version, reused), for the web UI's History tab on a run |
 | `internal/runlog` | What steps printed and logged, per attempt: files of JSON lines, capped; not state, not in the event log |
 | `internal/server` | Wires store, bucket, logs, core and API (`/healthz` too) for one process; data-dir lock; `moksha server` and `moksha dev` both run it |
 | `internal/devmode` | What `moksha dev` prints on top of the server (runs and their output; `--events`: event descriptions) |

@@ -21,12 +21,12 @@ const TABS: { tab: RunTab; label: string }[] = [
   { tab: "steps", label: "Steps" },
   { tab: "output", label: "Output" },
   { tab: "logs", label: "Logs" },
-  { tab: "history", label: "What happened" },
+  { tab: "history", label: "History" },
 ];
 
 // RunDetail: one run of a pipeline: what went in, and a tab each for how
 // long each step took and why it ran, what came out, what its steps
-// printed, and what happened, in order; refreshed while it is open, with
+// printed, and its history; refreshed while it is open, with
 // cancel, resume and signal above the tabs.
 export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: number }) {
   const api = useApi();

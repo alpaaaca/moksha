@@ -212,7 +212,7 @@ nav.tabs a.tab:hover { color: var(--fg); border-bottom-color: var(--line-strong)
 nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
 [role="tabpanel"] > h2:first-child, [role="tabpanel"] > .toolbar:first-child { margin-top: 18px; }
 
-/* A run: its output, steps, logs and what happened. */
+/* A run: its output, steps, logs and history. */
 .output { display: grid; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .result { font-size: 14px; }
 .result dd { font: 600 14px var(--mono); }
@@ -269,7 +269,7 @@ nav.tabs a.tab.active { color: var(--fg); font-weight: 600; border-bottom-color:
 .log-line.bad .log-text, .log-line.bad .log-level { color: #ff5c5c; }
 .log-line.warn .log-text, .log-line.warn .log-level { color: #ffb224; }
 
-/* What happened: a timeline, one sentence per event. */
+/* History: one sentence per event, in order. */
 .story { margin-top: 8px; }
 .story .toolbar { margin-top: 30px; }
 .history-lines { margin: 0 0 0 4px; padding: 0; list-style: none; border-left: 1px solid var(--line-strong); }
