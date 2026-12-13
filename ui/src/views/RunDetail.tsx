@@ -181,7 +181,7 @@ export function RunDetail({ id, tab, step }: { id: string; tab: RunTab; step?: n
           ) : (
             <Logs runId={h.id} steps={h.steps} seq={selected} onSelect={pick} open={open} />
           ))}
-        {tab === "history" && <History runId={h.id} open={open} onSelect={pick} />}
+        {tab === "history" && <History run={h} open={open} onSelect={pick} />}
       </div>
     </section>
   );

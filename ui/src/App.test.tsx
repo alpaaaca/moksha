@@ -123,6 +123,7 @@ function fakeServer(world?: World) {
           entries: [
             { eventSeq: 1n, time: t0, kind: "started", text: "Started by its schedule, for day=2026-10-24", eventType: "RunStarted", payloadJson: '{"name":"daily"}' },
             { eventSeq: 2n, time: t0, kind: "engine", text: "Waits for a worker to run the pipeline's code", eventType: "RunTaskQueued", payloadJson: "{}" },
+            { eventSeq: 5n, time: at(1), kind: "problem", seq: 1, step: "extract", text: "attempt 1 failed", detail: "ConnectionError: orders API: 503", eventType: "StepAttemptFailed" },
             { eventSeq: 3n, time: at(2.5), kind: "step", seq: 1, step: "extract", text: "done in 2.5 s, wrote a new version of raw.orders for 2026-10-24", eventType: "StepFinished" },
             { eventSeq: 4n, time: at(3), kind: "reused", seq: 2, step: "build", text: "reused the existing version of mart.revenue: same inputs and same code, so it didn't run again (from the run of daily for day=2026-10-23)", runId: "01M6DDDDDDDDDDDDDDDDDDDDDD", eventType: "StepReused" },
           ],
@@ -443,15 +444,21 @@ test("a run: steps on a timeline, children, events, signal and cancel", async ()
   // The history, in sentences; the engine's bookkeeping only when asked.
   await userEvent.click(screen.getByRole("tab", { name: "History" }));
   const story = await screen.findByRole("list", { name: "history" });
-  await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(3));
+  await waitFor(() => expect(within(story).getAllByRole("listitem")).toHaveLength(4));
   expect(within(story).getAllByRole("listitem")[0]).toHaveTextContent("Started by its schedule, for day=2026-10-24");
-  expect(within(story).getAllByRole("listitem")[2]).toHaveTextContent(/build reused the existing version of mart.revenue/);
+  expect(within(story).getAllByRole("listitem")[3]).toHaveTextContent(/build reused the existing version of mart.revenue/);
+  // Drawn first: a lane for the run and one per step, with marks where something happened.
+  const timeline = screen.getByRole("list", { name: "timeline" });
+  expect(within(timeline).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["run", "extract", "build", "report"]);
+  const mark = within(within(timeline).getByRole("listitem", { name: "extract" })).getByRole("button", { name: /attempt 1 failed: ConnectionError/ });
+  await userEvent.click(mark);
+  expect(within(story).getByText("attempt 1 failed").closest("li")).toHaveClass("lit");
   expect(within(story).getByRole("link", { name: "open that run" })).toHaveAttribute("href", "#/runs/01M6DDDDDDDDDDDDDDDDDDDDDD");
   expect(within(story).queryByText(/Waits for a worker/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByLabelText("engine details"));
   expect(within(story).getByText(/Waits for a worker/)).toBeInTheDocument();
   expect(within(story).getByText(/RunTaskQueued/)).toBeInTheDocument();
-  await userEvent.click(within(story).getByRole("button", { name: "extract" }));
+  await userEvent.click(within(story).getAllByRole("button", { name: "extract" })[0]);
   await waitFor(() => expect(window.location.hash).toBe("#/runs/01M6AAAAAAAAAAAAAAAAAAAAAA/logs/1"));
   expect(await screen.findByLabelText("logs of")).toHaveValue("1");
   expect(screen.getByText("2026-10-24")).toBeInTheDocument();

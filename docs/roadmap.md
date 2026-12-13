@@ -282,8 +282,10 @@ each is one PR:
    happened in sentences instead of raw events ("extract_orders done in
    0.8 s, wrote a new version of raw.orders for 2026-10-28", "reused the
    existing version …: same inputs and same code"), from `GetHistory`
-   (`internal/history`); the engine's bookkeeping and the raw events only
-   with "engine details". Each step says why it ran in words (`Step.why`);
+   (`internal/history`), drawn first on a timeline (a lane for the run and
+   one per step, marks where an attempt failed, a retry, a wait, a run it
+   started); the engine's bookkeeping and the raw events only with
+   "engine details". Each step says why it ran in words (`Step.why`);
    the UI says pipeline, run, step, version and reused, with a hint for
    each. Scheduled pipelines start by hand with their latest interval
    (`Schedule.latest_params_json`).
